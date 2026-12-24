@@ -153,7 +153,7 @@ body.alto #alto{display:flex!important}
 <div id="veu"></div>
 <div class="ui" id="visita"><span id="visita-nome"></span><button id="visita-falar">Falar</button><button id="visita-sair">Voltar ao meu mapa</button></div>
 <div class="ui" id="alto"><button id="alto-girar">Girar</button><button id="alto-mais">+</button><button id="alto-menos">−</button><button id="alto-qual">Mapa todo</button><button id="alto-sair">Voltar</button></div>
-<div class="ui" id="teclas">C cavar · V colocar · B mochila · N ação · M mapa · G construir · T ver de cima<br>Setas: andar e girar · Espaço: pular</div>
+<div class="ui" id="teclas">WASD andar · Mouse olhar · Espaço pular · Shift descer<br>Botão esquerdo quebrar · direito colocar · 1 a 9 bloco<br>E mochila · F ação · M mapa · G construir · T ver de cima</div>
 <div class="ui" id="rumo"><span>▲</span><span></span></div>
 <div class="ui" id="aviso"></div>
 <img class="ui" id="pa" alt="">
@@ -904,7 +904,7 @@ function viver(dt,t){
     s.visible=!criativo&&!X.lixo.includes(i);
     if(s.visible&&longe(LIXOS[i])<1.1&&Math.abs(s.position.y-p.y)<2){X.lixo.push(i);X.bonus+=3;tocar('coletar');salvar();aviso(`Lixo recolhido ${X.lixo.length}/${LIXOS.length}. Leve à lixeira.`);}
   });
-  const andando=tecla.f||tecla.b||Math.abs(eixo.y)>=.35;
+  const andando=tecla.f||tecla.b||tecla.el||tecla.er||Math.abs(eixo.y)>=.35;
   if(!criativo){
     X.en=Math.max(0,X.en-dt*(andando&&!barco?.03:.008));
     if(X.en<2&&t>avisouFome){avisouFome=t+25000;aviso('Pouca energia: toque nos corações e coma algo.',3500);}
@@ -1499,7 +1499,7 @@ function arrastar(dx,dy){
   alto.x=Math.max(0,Math.min(W,alto.x-c*dx*u-n*v));alto.z=Math.max(Z0,Math.min(D,alto.z+n*dx*u-c*v));
 }
 function camaraDeCima(dt){
-  const lado=(tecla.r?1:0)-(tecla.l?1:0),frente=(tecla.f?1:0)-(tecla.b?1:0);
+  const lado=(tecla.r||tecla.er?1:0)-(tecla.l||tecla.el?1:0),frente=(tecla.f?1:0)-(tecla.b?1:0);
   if(lado||frente)arrastar(-lado*dt*innerHeight*.5,frente*dt*innerHeight*.5);
   const d=distAlto(),h=d*Math.cos(INCL_ALTO);
   cam.position.set(alto.x+Math.sin(alto.giro)*h,4+d*Math.sin(INCL_ALTO),alto.z+Math.cos(alto.giro)*h);cam.lookAt(alto.x,4,alto.z);
@@ -1716,7 +1716,7 @@ function riacho(){
 function sonsDoPasso(dt){
   const agua=ler(Math.floor(p.x),Math.floor(p.y+.4),Math.floor(p.z))===7;
   if(agua&&!molhado)tocar('agua');molhado=agua;
-  const andando=tecla.f||tecla.b||Math.abs(eixo.y)>=.35;
+  const andando=tecla.f||tecla.b||tecla.el||tecla.er||Math.abs(eixo.y)>=.35;
   if(andando&&p.chao&&!agua&&(passoEm-=dt)<=0){passoEm=.36;tocar('passo',.45);}
 }
 document.addEventListener('click',e=>{const bt=e.target.closest('button');if(bt){bt.blur();ligarSom();tocar('clique',.4);}},true);
@@ -1724,8 +1724,8 @@ document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio
 
 /* ---------- controles ---------- */
 const tecla={};
-const MAPA={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'j',ShiftLeft:'c',ShiftRight:'c'};
-let cavouEm=0,janela=null;
+const MAPA={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'el',ArrowLeft:'l',KeyD:'er',ArrowRight:'r',Space:'j',ShiftLeft:'c',ShiftRight:'c'};
+let janela=null;
 addEventListener('keydown',e=>{
   if(painel.style.display!=='none'){
     if(janela&&!e.repeat&&(e.code===janela||e.code==='Escape')){janela=null;fechar();}
@@ -1740,16 +1740,13 @@ addEventListener('keydown',e=>{
     return;
   }
   if(e.code==='KeyT'){verDeCima();return;}
-  if(e.code==='KeyC'&&performance.now()-cavouEm>250){cavouEm=performance.now();quebrar();}
   if(!e.repeat){
-    if(e.code==='KeyV')colocar();
-    if(e.code==='KeyB'){mochila();janela='KeyB';}
-    if(e.code==='KeyN')agir();
+    if(e.code==='KeyE'){mochila();janela='KeyE';}
+    if(e.code==='KeyF')agir();
     if(e.code==='KeyG'){projetos();janela='KeyG';}
     if(e.code==='KeyM'){mapa();janela='KeyM';}
   }
   if(MAPA[e.code]){tecla[MAPA[e.code]]=true;e.preventDefault();}
-  if(e.code==='KeyQ')quebrar();if(e.code==='KeyE')colocar();if(e.code==='KeyF')agir();
 });
 addEventListener('keyup',e=>{if(MAPA[e.code])tecla[MAPA[e.code]]=false});
 addEventListener('blur',()=>Object.keys(tecla).forEach(k=>tecla[k]=false));
@@ -1844,7 +1841,7 @@ addEventListener('wheel',e=>{
 /* ---------- física e laço ---------- */
 function passo(dt){
   const zona=v=>Math.abs(v)<.35?0:v;
-  const frente=(tecla.f?1:0)-(tecla.b?1:0)-zona(eixo.y),lado=0;
+  const frente=(tecla.f?1:0)-(tecla.b?1:0)-zona(eixo.y),lado=carro||barco?0:(tecla.er?1:0)-(tecla.el?1:0);
   p.giro-=((tecla.r?1:0)-(tecla.l?1:0)+zona(eixo.x))*1.8*cfg.giro*dt;
   const n=Math.max(1,Math.hypot(frente,lado)),v=(barco?7:carro?11:X.en<2&&!criativo?2.6:X.turbo>0?6.5:4.3)*dt/n;
   const dx=(-Math.sin(p.giro)*frente+Math.cos(p.giro)*lado)*v;
@@ -1907,17 +1904,17 @@ const ceu=await carregar(31);
   ceuMesh.renderOrder=-1;cena.add(ceuMesh);cena.background=new THREE.Color('#bfe4f7');}
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();await sprite(38,FEIRA[0],4,FEIRA[1],2.2);await montarObras();await montarMoveis();barra();missao();
 requestAnimationFrame(laco);
-const TEXTO_AJUDA='<p><b>Comece por aqui:</b> toque em <b>Estudar</b> para responder perguntas por disciplina, ou em <b>Missões</b> para explorar Beberibe. Em <b>Meu relatório</b> você envia o que fez ao professor. Cada aluno tem o seu nome e o seu progresso neste aparelho.</p><p><b>Celular:</b> setas para cima e para baixo andam, para os lados giram. Arraste para olhar, toque coloca, segure quebra.<br><br><b>Computador:</b> clique para olhar com o mouse. W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco, <br><b>C</b> cava, <b>V</b> coloca, <b>B</b> abre a mochila, <b>N</b> faz a ação, <b>M</b> abre o mapa. As setas andam e giram. Shift desce no criativo.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>';
+const TEXTO_AJUDA='<p><b>Comece por aqui:</b> toque em <b>Estudar</b> para responder perguntas por disciplina, ou em <b>Missões</b> para explorar Beberibe. Em <b>Meu relatório</b> você envia o que fez ao professor. Cada aluno tem o seu nome e o seu progresso neste aparelho.</p><p><b>Celular:</b> setas para cima e para baixo andam, para os lados giram. Arraste para olhar, toque coloca, segure quebra.<br><br><b>Computador:</b> clique no jogo para olhar com o mouse (Esc solta).<br><b>W A S D</b> andam, <b>Espaço</b> pula, <b>Shift</b> desce no criativo.<br><b>Botão esquerdo</b> quebra, <b>direito</b> coloca, <b>1 a 9</b> ou a rodinha escolhem o bloco.<br><b>E</b> mochila, <b>F</b> ação, <b>M</b> mapa, <b>G</b> construir, <b>T</b> ver de cima. As setas do teclado também andam e giram.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>';
 function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',voltar||fechar]]);caixa.classList.add('longo');}
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 24)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 25)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 24)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 25)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
