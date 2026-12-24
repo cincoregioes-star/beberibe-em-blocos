@@ -208,7 +208,9 @@ const B={
  4:['Areia branca',4,'#f2ecdd'],5:['Areia roxa',5,'#9d5b86'],6:['Grama',6,'#4f9e3a'],7:['Água',7,'#2fb3c4'],
  8:['Tronco',8,'#8a6b50'],9:['Folha',9,'#2f8f3f'],10:['Madeira',10,'#c99a5e'],11:['Areia laranja',11,'#e07a2b'],
  12:['Areia marrom',12,'#7a3b28'],13:['Areia molhada',13,'#b79a6b'],14:['Terra',14,'#6e4a2e'],
- 16:['Pedra',16,'#6f6a63'],17:['Tijolo',17,'#c0633f'],18:['Telhado',18,'#a8432f'],19:['Parede',19,'#eeeae0'],20:['Palha',20,'#d5b56a'],21:['Canteiro','canteiro','#3d2616']
+ 16:['Pedra',16,'#6f6a63'],17:['Tijolo',17,'#c0633f'],18:['Telhado',18,'#a8432f'],19:['Parede',19,'#eeeae0'],20:['Palha',20,'#d5b56a'],21:['Canteiro','canteiro','#3d2616'],
+ 22:['Fio',16,'#d9822b'],23:['Interruptor',10,'#d0473a'],24:['Lâmpada',19,'#77777f'],25:['Porta automática',10,'#4a78b8'],
+ 26:['Gerador eólico',19,'#63c4e8'],27:['Bomba d\'água',17,'#4a8fd8'],28:['Lâmpada acesa',19,'#ffe36b'],29:['Interruptor ligado',10,'#46b85a'],30:['Porta aberta',10,'#8fb8e8']
 };
 const loader=new THREE.TextureLoader();
 const icone={},material={};
@@ -226,6 +228,14 @@ async function materiais(){
     const extra=id==7?{transparent:true,opacity:.72,depthWrite:false}:{};
     const m=new THREE.MeshLambertMaterial({map:a.t,...extra});
     icone[id]=a.url;material[id]=m;
+    if(+id>=22){
+      m.color.set(cor);
+      if(id==28){m.emissive.set('#ffcf3a');m.emissiveMap=a.t;}
+      if(id==30){m.transparent=true;m.opacity=.3;m.depthWrite=false;}
+      const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+      const im=await new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=a.url;});
+      g.drawImage(im,0,0,64,64);g.globalCompositeOperation='multiply';g.fillStyle=cor;g.fillRect(0,0,64,64);icone[id]=c.toDataURL();
+    }
     if(id==6){
       const lado=await textura(15,'#8a9a4a'),base=await textura(14,'#6e4a2e');
       const l=new THREE.MeshLambertMaterial({map:lado.t}),f=new THREE.MeshLambertMaterial({map:base.t});
@@ -245,7 +255,7 @@ const ler=(x,y,z)=>dentro(x,y,z)?mundo[idx(x,y,z)]:0;
 const por=(x,y,z,v)=>{if(dentro(x,y,z))mundo[idx(x,y,z)]=v};
 const solido=(x,y,z)=>{
   if(x<0||x>=W||z<Z0||z>=D||y<0) return true;
-  const v=ler(x,y,z);return v!==0&&v!==7;
+  const v=ler(x,y,z);return v!==0&&v!==7&&v!==30;
 };
 function palmeira(x,z){
   let y=H-1;while(y>0&&!solido(x,y,z))y--;
@@ -344,7 +354,7 @@ cena.add(contorno);
 const CH=16,pedacos={},NX=Math.ceil(W/CH),NZ=Math.ceil(PROF/CH);
 const vazio=(x,y,z,v)=>{
   if(!dentro(x,y,z)) return y>=H;
-  const n=ler(x,y,z);return n===0||(n===7&&v!==7);
+  const n=ler(x,y,z);return n===0||((n===7||n===30)&&v!==n);
 };
 function correnteMat(){
   if(matCorre)return matCorre;
@@ -496,22 +506,25 @@ try{criativo=localStorage.getItem(CHAVE+'modo')==='criativo';}catch{}
 const chaveModo=()=>CHAVE+(criativo?'c':'');
 let nome='',visitados,casaFeita,acertos,erros,minutos,X,barco=false,carro=false,buggyS;
 const PLOTS=[[74,26],[76,26],[78,26],[74,28],[76,28],[78,28]];
-const estadoNovo=()=>({en:10,com:{tapioca:2,caju:0,coco:0,peixe:0,mandioca:0},plots:PLOTS.map(()=>({s:0,tipo:'',t:0})),feitos:{},lixo:[],folhas:0,obras:[],bonus:0});
-const SOLTA={6:14};                              // grama quebrada vira terra
+const estadoNovo=()=>({en:10,gal:-1,moveis:[],mascara:false,pa:false,paLigada:false,turbo:0,com:{tapioca:2,caju:0,coco:0,peixe:0,mandioca:0,milho:0,feijao:0,ovo:0,cuscuz:0,baiao:0,suco:0,concha:0},plots:PLOTS.map(()=>({s:0,tipo:'',t:0})),feitos:{},lixo:[],folhas:0,obras:[],bonus:0});
+const SOLTA={6:14,28:24,29:23,30:25};                              // grama quebrada vira terra
 const METAS=[2,3,4,5,11];                        // cores da garrafinha
 let p,inv,sel,feito,edicoes,pegos,feito2;
 function novo(){p={x:24.5,y:4,z:29.5,vy:0,giro:0,incl:0.1,chao:false};
-  inv=criativo?Object.fromEntries(Object.keys(B).filter(i=>i!=7&&i!=21).map(i=>[i,99])):{10:6};
-  sel=10;feito=false;edicoes={};pegos=[];feito2=false;visitados=[];casaFeita=false;acertos=0;erros=0;minutos=0;X=estadoNovo();barco=false;}
+  inv=criativo?Object.fromEntries(Object.keys(B).filter(i=>i!=7&&i!=21&&i<28).map(i=>[i,99])):{10:6};
+  sel=10;feito=false;CIRC.clear();edicoes={};pegos=[];feito2=false;visitados=[];casaFeita=false;acertos=0;erros=0;minutos=0;X=estadoNovo();barco=false;}
 function salvar(){try{localStorage.setItem(chaveModo(),JSON.stringify({p,inv,sel,feito,edicoes,pegos,feito2,guia,visitados,casaFeita,acertos,erros,minutos,nome,X,barco}))}catch{}}
 function abrirSalvo(){
   novo();
   try{const s=JSON.parse(localStorage.getItem(chaveModo()));if(s)({p,inv,sel,feito,edicoes,pegos,feito2,visitados,casaFeita,acertos,erros,minutos,nome='',X=estadoNovo(),barco=false}=s);}catch{}
   X.obras??=[];X.bonus??=0;sincronizar();
+  for(const [k,v] of Object.entries({milho:0,feijao:0,ovo:0,cuscuz:0,baiao:0,suco:0,concha:0}))X.com[k]??=v;
+  X.gal??=-1;X.moveis??=[];X.mascara??=false;X.pa??=false;X.paLigada??=false;X.turbo=0;
   gerar();
   for(const [i,v] of Object.entries(edicoes)) mundo[i]=v;
+  CIRC.clear();for(const [i,v] of Object.entries(edicoes))if(v>=22)CIRC.add(+i);circuitos();
 }
-function mudar(x,y,z,v){por(x,y,z,v);edicoes[idx(x,y,z)]=v;redesenhar(x,z);barra();construcao();missao();salvar();}
+function mudar(x,y,z,v){por(x,y,z,v);edicoes[idx(x,y,z)]=v;if(v>=22||CIRC.has(idx(x,y,z))){CIRC.add(idx(x,y,z));circuitos();}redesenhar(x,z);barra();construcao();missao();salvar();}
 
 function alvo(tela){
   const d=new THREE.Vector3();cam.getWorldDirection(d);
@@ -530,7 +543,9 @@ function quebrar(onde){
   const pa=document.getElementById('pa');pa.classList.remove('bate');void pa.offsetWidth;pa.classList.add('bate','cava');clearTimeout(baixar);baixar=setTimeout(()=>pa.classList.remove('cava'),650);
   const a=alvo(onde);if(!a||a.c[1]===0||a.v===21)return;
   tocar('quebrar');if(a.v===9&&!criativo&&++X.folhas%3===0){X.com.coco++;aviso('Caiu um coco! Está na mochila.');}const g=SOLTA[a.v]||a.v;if(!criativo)inv[g]=(inv[g]||0)+1;
-  mudar(...a.c,0);conferir();
+  mudar(...a.c,0);
+  if(X.pa&&X.paLigada)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const [x,y,z]=a.c;if(dentro(x+dx,y,z+dz)&&ler(x+dx,y,z+dz)===a.v){if(!criativo)inv[g]=(inv[g]||0)+1;mudar(x+dx,y,z+dz,0);}}
+  conferir();
 }
 function bate(x,y,z){
   for(let i=Math.floor(x-.3);i<=Math.floor(x+.3);i++)
@@ -571,7 +586,7 @@ const LUGARES=[
  {k:'gruta',nome:'Gruta da Mãe d\'Água',x:62.5,z:borda(62)-10.5,y:4,fato:'Grutas do litoral podem se formar quando a água desgasta a rocha por muito tempo.',p:'O que desgastou a rocha?',op:['A água','O fogo','A sombra']},
  {k:'ilha',nome:'Ilha de areia',x:60.5,z:69.5,fato:'Você chegou de jangada a uma ilha de areia.',p:'Uma ilha é uma porção de terra cercada de água:',op:['Por todos os lados','Por três lados','Por um lado']}
 ];
-const EXTRAS=[['fazenda','Colheita'],['pescador','Ajuda ao pescador'],['artesa','Ajuda à artesã'],['reciclagem','Praia limpa'],['mar','Marinheiro'],['cidade','Cidade sustentável'],['ecossistema','Ecossistema completo']];
+const EXTRAS=[['fazenda','Colheita'],['pescador','Ajuda ao pescador'],['artesa','Ajuda à artesã'],['reciclagem','Praia limpa'],['mar','Marinheiro'],['cidade','Cidade sustentável'],['ecossistema','Ecossistema completo'],['circuito','Eletricista'],['galinhas','Criador'],['laboratorio','Cientista']];
 const TOTAL=LUGARES.length+3+EXTRAS.length;
 const medalhas=()=>[feito,feito2,casaFeita,...LUGARES.map(l=>visitados.includes(l.k)),...EXTRAS.map(([k])=>X.feitos[k])].filter(Boolean).length;
 function quiz(titulo,texto,op,dica,ganhou){
@@ -624,10 +639,11 @@ function missao(){
   const tres=casaFeita?'✅ Casa construída':'<b>Casa</b>: 12 paredes e 6 telhados no terreno cercado de pedra (use a oficina)';
   document.getElementById('missao').innerHTML=`<b>Medalhas ${medalhas()}/${TOTAL}</b><br>`+[um,dois,tres,`Lugares ${visitados.length}/${LUGARES.length}`,EXTRAS.map(([k,n])=>(X.feitos[k]?'✅ ':'⬜ ')+n).join('<br>')].join('<hr>');
 }
-const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}]];
+const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}]];
 const ico=i=>`<img class="ico" src="${icone[i]}" alt="">`;
 function oficina(){
   mostrar('<h2>Oficina</h2><p>Junte materiais e fabrique blocos.</p>',[]);
+  botao('🧪 Laboratório',laboratorio);botao('🪑 Móveis',moveis);
   for(const [sai,qtd,gasta] of RECEITAS){
     const pode=criativo||Object.entries(gasta).every(([i,n])=>(inv[i]||0)>=n);
     const b=document.createElement('button');b.className='receita';b.disabled=!pode;
@@ -637,6 +653,9 @@ function oficina(){
   }
   const t=botao('',()=>{X.com.mandioca-=2;X.com.tapioca++;tocar('coletar');salvar();oficina();});
   t.className='receita';t.disabled=X.com.mandioca<2;t.innerHTML=`${X.com.mandioca}/2 Mandioca → ${fig('tapioca')}<b>1 Tapioca</b>`;
+  const cozinha=(prato,nome,gasta,emoji)=>receita(Object.entries(gasta).map(([k,q])=>`${X.com[k]}/${q} ${CULTURAS[k][0]}`).join(' + ')+` → ${figc(prato,emoji)}<b>1 ${nome}</b>`,
+    Object.entries(gasta).every(([k,q])=>X.com[k]>=q),()=>{for(const [k,q] of Object.entries(gasta))X.com[k]-=q;X.com[prato]++;tocar('coletar');salvar();oficina();});
+  cozinha('cuscuz','Cuscuz',{milho:2},'🌽');cozinha('baiao','Baião de dois',{feijao:2,milho:1},'🫘');
   botao('Fechar',fechar);
 }
 function diario(){
@@ -679,7 +698,7 @@ function volume(){
   botao(mudo?'🔇 Ligar o som':'🔊 Desligar o som',()=>{alternarSom();volume();});
   botao('Voltar ao jogo',fechar);caixa.classList.add('longo');
 }
-function reiniciar(){sincronizar();gerar();for(const [i,v] of Object.entries(edicoes))mundo[i]=v;redesenhar();barra();missao();salvar();montarObras();
+function reiniciar(){sincronizar();gerar();for(const [i,v] of Object.entries(edicoes))mundo[i]=v;redesenhar();barra();missao();salvar();montarObras();montarMoveis();
   document.body.classList.toggle('criativo',criativo);}
 function trocarModo(v){
   salvar();barco=carro=false;const n=nome;criativo=v;try{localStorage.setItem(CHAVE+'modo',v?'criativo':'aventura');}catch{}
@@ -703,15 +722,15 @@ function diaNoite(dt){
 
 /* ---------- energia, comida, fazenda, bichos, barco ---------- */
 const fig=(n,c='ico')=>`<img class="${c}" src="${ARTE[n]}" alt="">`;
-const COMIDAS={tapioca:['Tapioca','tapioca',5],caju:['Caju',26,2],coco:['Água de coco',25,3],peixe:['Peixe assado',27,4],mandioca:['Mandioca','mandioca',0]};
+const COMIDAS={tapioca:['Tapioca','tapioca',5],caju:['Caju',26,2],coco:['Água de coco',25,3],peixe:['Peixe assado',27,4],mandioca:['Mandioca','mandioca',0],cuscuz:['Cuscuz','cuscuz',6],baiao:['Baião de dois','baiao',8],ovo:['Ovo cozido','ovo',3]};
 function comer(){
   mostrar(`<h2>Comida</h2><p>Energia: ${Math.ceil(X.en)}/10</p>`,[]);
   for(const [k,[n,img,v]] of Object.entries(COMIDAS)){
     if(!v)continue;
     const b=botao('',()=>{X.com[k]--;X.en=Math.min(10,X.en+v);tocar('coletar');salvar();comer();});
-    b.innerHTML=`${fig(img)} ${n}: ${X.com[k]} (+${v})`;b.disabled=!X.com[k]||X.en>=10;
+    b.innerHTML=`${figc(img,{cuscuz:'🌽',baiao:'🫘',ovo:'🥚'}[k]||'')} ${n}: ${X.com[k]} (+${v})`;b.disabled=!X.com[k]||X.en>=10;
   }
-  const d=document.createElement('p');d.innerHTML=`${fig('mandioca')} Mandioca: ${X.com.mandioca} (faça tapioca na oficina)`;caixa.appendChild(d);
+  const d=document.createElement('p');d.innerHTML=`${fig('mandioca')} Mandioca: ${X.com.mandioca} (faça tapioca na oficina)<br>Milho: ${X.com.milho} · Feijão: ${X.com.feijao} · Conchas: ${X.com.concha}`;caixa.appendChild(d);
   botao('Fechar',fechar);
 }
 function medalhar(k,titulo,pergunta,op,dica,paga){
@@ -790,12 +809,12 @@ function dormir(){
 }
 function plantar(i){
   mostrar('<h2>Plantar</h2><p>O que você quer plantar neste canteiro?</p>',[]);
-  for(const [tipo,rot] of [['mandioca','Mandioca'],['cajueiro','Cajueiro']])
+  for(const [tipo,[rot]] of Object.entries(CULTURAS))
     botao(rot,()=>{X.plots[i]={s:1,tipo,t:0};tocar('colocar');salvar();fechar();aviso('Plantado! Agora regue.');});
-  botao('Fechar',fechar);
+  botao('Fechar',fechar);caixa.classList.add('longo');
 }
 function colher(i){
-  const q=X.plots[i];if(q.tipo==='mandioca')X.com.mandioca+=2;else X.com.caju+=3;
+  const q=X.plots[i],k=q.tipo==='cajueiro'?'caju':q.tipo;X.com[k]+=CULTURAS[q.tipo][1];
   X.plots[i]={s:0,tipo:'',t:0};X.bonus+=5;tocar('coletar');salvar();aviso('Colheita na mochila!');
   if(!X.feitos.fazenda)medalhar('fazenda','Colheita','Que alimentos se fazem com a mandioca?',['Goma e farinha','Vidro e sal','Azeite e mel'],'Pense no que vai na tapioca.');
 }
@@ -817,6 +836,7 @@ function reciclar(){
 }
 let acaoAtual=null;
 function escolherAcao(){
+  const chave=!carro&&!barco&&alavanca();if(chave)return chave;
   if(criativo)return null;
   if(carro)return ['Sair do buggy',sairCarro];
   if(barco)return margem()?['Descer',desembarcar]:['Pescar',pescar];
@@ -826,6 +846,10 @@ function escolherAcao(){
   if(longe(PONTOS.jangada)<2.6)return ['Subir na jangada',embarcar];
   if(longe(PONTOS.lixeira)<2)return ['Reciclar',reciclar];
   if(longe(PONTOS.rede)<2)return ['Dormir',dormir];
+  if(galinhaPerto()){
+    if(X.gal===0)return ['Recolher ovos',ovos];
+    if(X.gal<0)return ['Alimentar',alimentar];
+  }
   for(let i=0;i<PLOTS.length;i++){
     if(longe([PLOTS[i][0]+.5,PLOTS[i][1]+.5])>1.3)continue;
     const q=X.plots[i];
@@ -841,13 +865,13 @@ function escolherAcao(){
 }
 let avisouFome=0;
 function viver(dt,t){
-  animar(t);
+  animar(t);campo(dt);
   X.plots.forEach((q,i)=>{
     const s=plantas[i];if(!s)return;
     if(q.s===2&&(q.t+=dt)>=30){q.s=3;salvar();}
     s.visible=!criativo&&q.s>0;
     if(!s.visible)return;
-    const n=q.s===3?q.tipo:'muda',alt=q.s===3?(n==='cajueiro'?2:1.4):q.s===2?.55+q.t/60:.45;
+    const n=q.s===3&&ARTE[q.tipo]?q.tipo:'muda',alt=q.s===3?(n==='cajueiro'?2:n==='muda'?1.2:1.4):q.s===2?.55+q.t/60:.45;
     const im=texturas[n].image;s.material.map=texturas[n];s.scale.set(alt*im.width/im.height,alt,1);
   });
   lixoSprites.forEach((s,i)=>{
@@ -875,6 +899,96 @@ function mapa(){
   const pos=(x,z)=>`left:${12+76*x/W}%;top:${14+70*(z-Z0)/PROF}%`;
   const marcas=LUGARES.map((l,i)=>`<span class="marca" style="${pos(l.x,l.z)}">${visitados.includes(l.k)?fig(50):''}<b>${i+1}</b></span>`).join('');
   mostrar(`<h2>Mapa</h2><div id="mapa">${fig('mapa','fundo')}${marcas}<span class="marca meu" style="${pos(CX+18,CZ+18)}"><b>★</b></span><span class="marca eu" style="${pos(p.x,p.z)}">${fig(GUIAS[guia].parado)}</span></div><p class="legenda">${LUGARES.map((l,i)=>`${i+1}. ${l.nome}`).join('<br>')}<br>★ é o seu município. O mar fica na parte de baixo e o sertão no alto.</p>`,[['Ver o mapa de cima',()=>verDeCima(true)],['Fechar',fechar]]);caixa.classList.add('longo');
+}
+
+/* ---------- circuitos com energia do vento ---------- */
+const CIRC=new Set();
+const pos3=i=>[i%W,Math.floor(i/(W*PROF)),Math.floor(i/W)%PROF+Z0];
+const VIZ=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+function circuitos(){
+  for(const i of [...CIRC]){const v=mundo[i];if(!(v>=22&&v<=30))CIRC.delete(i);}
+  const viva=new Set(),fila=[];
+  for(const i of CIRC)if(mundo[i]===26){viva.add(i);fila.push(i);}
+  while(fila.length){
+    const i=fila.pop(),v=mundo[i];if(v===23)continue;
+    const tipo=n=>n===28?24:n===30?25:n,fim=[24,25,27].includes(tipo(v));
+    const [x,y,z]=pos3(i);
+    for(const [a,b,c] of VIZ){const j=idx(x+a,y+b,z+c);if(dentro(x+a,y+b,z+c)&&CIRC.has(j)&&!viva.has(j)&&(!fim||tipo(mundo[j])===tipo(v))){viva.add(j);fila.push(j);}}
+  }
+  const mudou=[];
+  for(const i of CIRC){
+    const v=mundo[i],par=v===24||v===28?[24,28]:v===25||v===30?[25,30]:null;if(!par)continue;
+    const [x,y,z]=pos3(i),liga=viva.has(i),n=par[liga?1:0];
+    if(n===v)continue;
+    if(n===25&&Math.floor(p.x)===x&&Math.floor(p.z)===z&&y>=Math.floor(p.y)&&y<=Math.floor(p.y)+1)continue;
+    mundo[i]=n;edicoes[i]=n;mudou.push([x,z]);
+    if(n===28)setTimeout(()=>{if(!criativo&&!X.feitos.circuito&&painel.style.display==='none')medalhar('circuito','Eletricista','Para a lâmpada acender, o circuito precisa estar:',['Fechado, com o caminho completo','Aberto, com o fio cortado','Molhado'],'Veja se a energia tem um caminho até a lâmpada.');},900);
+  }
+  bombas=[...CIRC].filter(i=>mundo[i]===27&&viva.has(i)).map(pos3);
+  mudou.forEach(([x,z])=>redesenhar(x,z));
+}
+let bombas=[];
+function alavanca(){
+  const a=alvo();if(!a||(a.v!==23&&a.v!==29))return null;
+  return [a.v===23?'Ligar':'Desligar',()=>{tocar('clique');mudar(...a.c,a.v===23?29:23);}];
+}
+
+/* ---------- campo, laboratório e móveis ---------- */
+const figc=(k,emoji,c='ico')=>ARTE[k]?fig(k,c):`<span>${emoji}</span>`;
+const CULTURAS={mandioca:['Mandioca',2],cajueiro:['Cajueiro',3],milho:['Milho',3],feijao:['Feijão',3]};
+const galinhaPerto=()=>bichosVivos.some(b=>b.n==='galinha'&&b.s.visible&&longe([b.s.position.x,b.s.position.z])<1.8);
+function alimentar(){
+  if(X.com.milho<1)return aviso('Plante e colha milho para alimentar as galinhas.');
+  X.com.milho--;X.gal=45;tocar('coletar');salvar();aviso('Galinhas alimentadas! Volte daqui a pouco para pegar os ovos.');
+}
+function ovos(){
+  X.com.ovo+=2;X.gal=-1;X.bonus+=5;tocar('coletar');salvar();aviso('2 ovos na mochila!');
+  if(!X.feitos.galinhas)setTimeout(()=>medalhar('galinhas','Criador','Uma galinha põe 1 ovo por dia. Quantos ovos 3 galinhas põem em 4 dias?',['12','7','9'],'Multiplique as galinhas pelos dias.'),600);
+}
+function receita(html,pode,fazer){const b=botao('',fazer);b.className='receita';b.innerHTML=html;b.disabled=!pode;return b;}
+function laboratorio(){
+  mostrar(`<h2>Laboratório</h2><p>Transforme o que você colheu.${X.turbo>0?' Você está veloz!':''}</p>`,[]);
+  const tem=(k,n)=>criativo||X.com[k]>=n,gasta=(k,n)=>{if(!criativo)X.com[k]-=n;},pronto=()=>{tocar('coletar');salvar();laboratorio();};
+  receita(`${X.com.caju}/2 Caju → ${fig(26)}<b>Suco de caju (${X.com.suco})</b>`,tem('caju',2),()=>{gasta('caju',2);X.com.suco++;pronto();
+    if(!X.feitos.laboratorio)medalhar('laboratorio','Cientista','Ao espremer o caju e separar o bagaço com uma peneira, fazemos uma:',['Separação de mistura','Evaporação','Ferrugem'],'Pense no que a peneira faz.');});
+  receita(`<b>Beber suco: correr mais rápido por 1 minuto</b>`,X.com.suco>0&&X.turbo<=0,()=>{X.com.suco--;X.turbo=60;tocar('agua');salvar();fechar();aviso('Você está veloz por 1 minuto!');});
+  const areia=inv[4]||0;
+  receita(`${areia}/2 Areia branca + ${X.com.peixe}/1 Peixe → <b>Máscara de mergulho</b>${X.mascara?' ✔':''}`,!X.mascara&&(criativo||(areia>=2&&X.com.peixe>=1)),()=>{if(!criativo){inv[4]-=2;X.com.peixe--;}X.mascara=true;barra();pronto();aviso('Mergulhe no mar para achar conchas!',4000);});
+  const ped=inv[16]||0,mad=inv[10]||0;
+  if(!X.pa)receita(`${ped}/2 Pedra + ${mad}/2 Madeira → <b>Pá reforçada</b>`,criativo||(ped>=2&&mad>=2),()=>{if(!criativo){inv[16]-=2;inv[10]-=2;}X.pa=X.paLigada=true;barra();pronto();});
+  else receita(`<b>Pá reforçada: ${X.paLigada?'ligada (cava vários blocos)':'desligada'}</b>`,true,()=>{X.paLigada=!X.paLigada;pronto();});
+  botao('Voltar',oficina);botao('Fechar',fechar);
+}
+const MOVEIS={rede:['Rede de dormir',{20:2,10:2},1.4],lixeira:['Lixeira',{10:3},1.2],banco:['Banco de praça',{10:3},1],mesa:['Mesa',{10:4},1],estante:['Estante',{10:5},1.8]};
+let movelSprites=[],vezMoveis=0;
+async function montarMoveis(){
+  const vez=++vezMoveis,novos=[];
+  for(const m of X.moveis)if(ARTE[m.k])novos.push(await sprite(m.k,m.x,m.y,m.z,MOVEIS[m.k][2]));
+  const tira=l=>l.forEach(s=>{cena.remove(s);const k=quadros.indexOf(s);if(k>=0)quadros.splice(k,1);});
+  if(vez!==vezMoveis)return tira(novos);
+  tira(movelSprites);movelSprites=novos;
+}
+function moveis(){
+  mostrar('<h2>Móveis</h2><p>O móvel é colocado na sua frente.</p>',[]);
+  for(const [k,[n,g]] of Object.entries(MOVEIS)){
+    if(!ARTE[k])continue;
+    const pode=criativo||Object.entries(g).every(([i,q])=>(inv[i]||0)>=q);
+    receita(Object.entries(g).map(([i,q])=>`${ico(i)}${inv[i]||0}/${q}`).join(' + ')+` → <b>${n}</b>`,pode,()=>{
+      if(!criativo)for(const [i,q] of Object.entries(g))inv[i]-=q;
+      const x=p.x-Math.sin(p.giro)*2,z=p.z-Math.cos(p.giro)*2;X.moveis.push({k,x,y:chaoEm(x,z),z});
+      tocar('colocar');barra();salvar();fechar();montarMoveis();});
+  }
+  if(X.moveis.length)botao('Retirar o último móvel',()=>{X.moveis.pop();salvar();fechar();montarMoveis();});
+  botao('Voltar',oficina);botao('Fechar',fechar);caixa.classList.add('longo');
+}
+let mergulho=0;
+function campo(dt){
+  if(X.gal>0)X.gal=Math.max(0,X.gal-dt);
+  if(X.turbo>0){X.turbo-=dt;if(X.turbo<=0)aviso('O efeito do suco passou.');}
+  if(X.mascara&&!barco&&ler(Math.floor(p.x),Math.floor(p.y+1.55),Math.floor(p.z))===7){
+    if((mergulho+=dt)>8){mergulho=0;X.com.concha++;X.bonus+=3;tocar('coletar');salvar();aviso(`Você achou uma concha no fundo! Total: ${X.com.concha}`);}
+  }
+  for(const [x,y,z] of bombas)PLOTS.forEach(([a,c],i)=>{const q=X.plots[i];if(q&&q.s===1&&Math.hypot(a-x,c-z)<=4){q.s=2;q.t=0;salvar();}});
 }
 
 /* ---------- vista de cima ---------- */
@@ -1241,7 +1355,7 @@ function passo(dt){
   const zona=v=>Math.abs(v)<.35?0:v;
   const frente=(tecla.f?1:0)-(tecla.b?1:0)-zona(eixo.y),lado=0;
   p.giro-=((tecla.r?1:0)-(tecla.l?1:0)+zona(eixo.x))*1.8*cfg.giro*dt;
-  const n=Math.max(1,Math.hypot(frente,lado)),v=(barco?7:carro?11:X.en<2&&!criativo?2.6:4.3)*dt/n;
+  const n=Math.max(1,Math.hypot(frente,lado)),v=(barco?7:carro?11:X.en<2&&!criativo?2.6:X.turbo>0?6.5:4.3)*dt/n;
   const dx=(-Math.sin(p.giro)*frente+Math.cos(p.giro)*lado)*v;
   const dz=(-Math.cos(p.giro)*frente-Math.sin(p.giro)*lado)*v;
   if(barco){
@@ -1300,10 +1414,10 @@ const ceu=await carregar(31);
 {const t=new THREE.CanvasTexture(reduzir(ceu,1024));t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.repeat.x=3;
   ceuMesh=new THREE.Mesh(new THREE.SphereGeometry(150,24,16,0,Math.PI*2,0,Math.PI*.62),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,fog:false,depthWrite:false}));
   ceuMesh.renderOrder=-1;cena.add(ceuMesh);cena.background=new THREE.Color('#bfe4f7');}
-abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();await montarObras();barra();missao();
+abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();await montarObras();await montarMoveis();barra();missao();
 requestAnimationFrame(laco);
 function inicio(){
-  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 20)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
+  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 21)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
   const lerNome=()=>{nome=document.getElementById('nome').value.trim();};
   for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{lerNome();escolher(k);});
   botao(criativo?'Modo: criativo (tocar para mudar)':'Modo: aventura (tocar para mudar)',()=>{lerNome();trocarModo(!criativo);inicio();});
@@ -1311,7 +1425,7 @@ function inicio(){
 }
 document.body.classList.toggle('criativo',criativo);
 inicio();
-window.__jogo={get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,relatorio,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
+window.__jogo={oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,relatorio,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
 </body>
 </html>
