@@ -247,7 +247,7 @@ function pergunta2(){
   const certo=()=>{tocar('acerto');setTimeout(()=>tocar('medalha'),700);feito2=true;salvar();missao();mostrar(figura(50)+'<h2>Cesta completa!</h2><p>Mais uma medalha para você.</p>',[['Continuar',fechar]]);};
   const errado=()=>(tocar('erro'),mostrar)('<p>Ainda não. Conte os blocos de uma fileira e depois as fileiras.</p>',[['Tentar de novo',pergunta2]]);
   const op=[['12 blocos',certo],['7 blocos',errado],['16 blocos',errado]].sort(()=>Math.random()-.5);
-  mostrar(figura(GUIAS[guia].parado)+'<h2>Desafio de matemática</h2><p>Um muro tem 4 blocos de comprimento e 3 de altura. Quantos blocos ele usa?</p>',op);
+  mostrar(figura(GUIAS[parceiro()].parado)+'<h2>Desafio de matemática</h2><p>Um muro tem 4 blocos de comprimento e 3 de altura. Quantos blocos ele usa?</p>',op);
 }
 function mochila(){
   const itens=TESOUROS.filter(([n])=>pegos.includes(n)).map(([n,nome])=>`<figure><img src="${ARTE[n]}" alt=""><figcaption>${nome}</figcaption></figure>`).join('');
@@ -274,6 +274,7 @@ async function montarGuias(){
   }
 }
 function pose(s,n,alt){const t=texturas[n];s.material.map=t;s.scale.set(alt*t.image.width/t.image.height,alt,1);}
+const parceiro=()=>guia==='ig'?'tata':'ig';
 function escolher(k){
   guia=k;salvar();
   for(const [n,g] of Object.entries(GUIAS)){
@@ -281,18 +282,13 @@ function escolher(k){
     if(n===k) b.s.position.set(p.x+.6,p.y,p.z-4);
     else b.s.position.set(g.x,chaoEm(g.x,g.z),g.z);
   }
-  fechar();setTimeout(()=>aviso('Toque no caderno para ver as missões',4000),2200);if(k==='sheldon')setTimeout(()=>tocar('latido'),500);aviso(`${GUIAS[k].nome} vai com você!`);
+  fechar();setTimeout(()=>aviso('Toque no caderno para ver as missões',4000),2200);if(k==='sheldon')setTimeout(()=>tocar('latido'),500);aviso(`Você é ${k==='tata'?'a Tatá':'o '+GUIAS[k].nome}!`);
 }
 function guias(t){
   for(const [k,g] of Object.entries(GUIAS)){
     const b=bichos[k];if(!b)continue;const s=b.s;
-    if(k===guia){
-      const ax=p.x-Math.sin(p.giro)*4+Math.cos(p.giro)*.6,az=p.z-Math.cos(p.giro)*4-Math.sin(p.giro)*.6;
-      const d=Math.hypot(ax-s.position.x,az-s.position.z),andando=d>.35;
-      if(andando){s.position.x+=(ax-s.position.x)*.06;s.position.z+=(az-s.position.z)*.06;}
-      s.position.y+=(pisoEm(s.position.x,s.position.z,p.y)-s.position.y)*.25;
-      pose(s,andando&&Math.floor(t/180)%2?g.anda:g.parado,g.alt);
-    }else{
+    s.visible=k!==guia;
+    if(k!==guia){
       s.position.y=chaoEm(s.position.x,s.position.z);
       const perto=Math.hypot(s.position.x-p.x,s.position.z-p.z)<2.5&&Math.abs(s.position.y-p.y)<3;
       if(perto&&!b.disse){b.disse=true;aviso(`${g.nome}: ${g.dica}`,6000);if(k==='sheldon')tocar('latido');}
@@ -383,7 +379,7 @@ function pergunta(){
   };
   const errado=()=>(tocar('erro'),mostrar)('<p>Ainda não. Pense no que a água da chuva, o mar e o vento fazem com a areia ao longo de muitos anos.</p>',[['Tentar de novo',pergunta]]);
   const op=[['Erosão',certo],['Fotossíntese',errado],['Evaporação',errado]].sort(()=>Math.random()-.5);
-  mostrar(figura(GUIAS[guia].parado)+`<h2>${GUIAS[guia].nome} pergunta</h2>`+'<p>Que processo natural desgasta e molda as falésias?</p>',op);
+  mostrar(figura(GUIAS[parceiro()].parado)+`<h2>${GUIAS[parceiro()].nome} pergunta</h2>`+'<p>Que processo natural desgasta e molda as falésias?</p>',op);
 }
 
 /* ---------- sons ---------- */
@@ -417,7 +413,7 @@ function rotuloSom(){document.getElementById('som').textContent=mudo?'Som deslig
 function sonsDoPasso(dt){
   const agua=ler(Math.floor(p.x),Math.floor(p.y+.4),Math.floor(p.z))===7;
   if(agua&&!molhado)tocar('agua');molhado=agua;
-  const andando=tecla.f||tecla.b||tecla.l||tecla.r||eixo.x||eixo.y;
+  const andando=tecla.f||tecla.b||Math.abs(eixo.y)>=.35;
   if(andando&&p.chao&&!agua&&(passoEm-=dt)<=0){passoEm=.36;tocar('passo',.45);}
 }
 document.addEventListener('click',e=>{if(e.target.closest('button')){ligarSom();tocar('clique',.4);}},true);
@@ -504,7 +500,9 @@ addEventListener('wheel',e=>{
 
 /* ---------- física e laço ---------- */
 function passo(dt){
-  const frente=(tecla.f?1:0)-(tecla.b?1:0)-eixo.y,lado=(tecla.r?1:0)-(tecla.l?1:0)+eixo.x;
+  const zona=v=>Math.abs(v)<.35?0:v;
+  const frente=(tecla.f?1:0)-(tecla.b?1:0)-zona(eixo.y),lado=0;
+  p.giro-=((tecla.r?1:0)-(tecla.l?1:0)+zona(eixo.x))*1.8*dt;
   const n=Math.max(1,Math.hypot(frente,lado)),v=4.3*dt/n;
   const dx=(-Math.sin(p.giro)*frente+Math.cos(p.giro)*lado)*v;
   const dz=(-Math.cos(p.giro)*frente-Math.sin(p.giro)*lado)*v;
@@ -550,8 +548,8 @@ const ceu=await carregar(31);
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();escolher(guia);barra();missao();
 requestAnimationFrame(laco);
 mostrar(figura(41)+
-  '<p>Explore as falésias, colete as areias coloridas e monte a garrafinha.</p><p><small>Celular: alavanca anda, arraste para olhar, toque coloca, segure quebra.<br>Computador: clique para olhar com o mouse, WASD anda, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco.</small></p>',
-  Object.entries(GUIAS).map(([k,g])=>[`Jogar com ${g.nome}`,()=>escolher(k)]));
+  '<p>Explore as falésias, colete as areias coloridas e monte a garrafinha.</p><p><small>Celular: setas para cima e para baixo andam, para os lados giram; arraste para olhar, toque coloca, segure quebra.<br>Computador: clique para olhar com o mouse, W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco.</small></p>',
+  Object.entries(GUIAS).map(([k,g])=>[`Jogar como ${g.nome}`,()=>escolher(k)]));
 window.__jogo={ler,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
 </body>
