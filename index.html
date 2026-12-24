@@ -141,6 +141,8 @@ body.alto #alto{display:flex!important}
 .nomej{display:none;transform:translate(-50%,-100%);background:#f7e3bdee;border:1.5px solid #5a3a1a;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
 #impressao{display:none}
 @media print{body>*{display:none!important}body{overflow:visible!important;background:#fff!important}body>#impressao{display:block!important;white-space:pre-wrap;font:14px/1.6 sans-serif;color:#000;padding:20px}}
+body.livro #missao{z-index:4;box-sizing:border-box;max-width:min(340px,calc(100vw - 90px));max-height:calc(100% - 100px);overflow-y:auto;touch-action:pan-y;cursor:pointer;background:#f7e3bd}
+body.livro #aviso,body.livro #teclas,body.livro #visita,body.livro #acao{display:none!important}
 </style>
 </head>
 <body>
@@ -660,7 +662,7 @@ function missao(){
    METAS.map(i=>`${(inv[i]||0)>=3?'✅':'⬜'} ${B[i][0]} ${Math.min(inv[i]||0,3)}/3`).join('<br>');
   const dois=feito2?'✅ Cesta da praia':`<b>Tesouros ${pegos.length}/${TESOUROS.length}</b>: `+TESOUROS.filter(([n])=>!pegos.includes(n)).map(t=>t[1]).join(', ');
   const tres=casaFeita?'✅ Casa construída':'<b>Casa</b>: 12 paredes e 6 telhados no terreno cercado de pedra (use a oficina)';
-  document.getElementById('missao').innerHTML=`<b>Medalhas ${medalhas()}/${TOTAL}</b><br>`+[um,dois,tres,`Lugares ${visitados.length}/${LUGARES.length}`,EXTRAS.map(([k,n])=>(X.feitos[k]?'✅ ':'⬜ ')+n).join('<br>')].join('<hr>');
+  document.getElementById('missao').innerHTML=`<b>Medalhas ${medalhas()}/${TOTAL}</b> <small>(toque para fechar)</small><br>`+[um,dois,tres,`Lugares ${visitados.length}/${LUGARES.length}`,EXTRAS.map(([k,n])=>(X.feitos[k]?'✅ ':'⬜ ')+n).join('<br>')].join('<hr>');
 }
 const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}]];
 const ico=i=>`<img class="ico" src="${icone[i]}" alt="">`;
@@ -1656,6 +1658,7 @@ const painel=document.getElementById('painel'),caixa=document.getElementById('ca
 function botao(rot,fn){const b=document.createElement('button');b.textContent=rot;b.onclick=fn;caixa.appendChild(b);ajustarCaixa();return b;}
 function ajustarCaixa(){caixa.classList.remove('longo');const semFigura=!caixa.querySelector(':scope>img');if(caixa.scrollHeight>innerHeight*.9||(semFigura&&caixa.scrollHeight>360))caixa.classList.add('longo');}
 function mostrar(html,botoes){
+  if(document.body.classList.contains('livro'))livro(false);
   caixa.innerHTML=html;
   for(const [rot,fn] of botoes) botao(rot,fn);
   caixa.scrollTop=0;
@@ -1776,7 +1779,10 @@ document.getElementById('est').onclick=()=>estudar();
 document.getElementById('aj').onclick=ajustes;
 document.getElementById('of').onclick=oficina;
 segurar(document.getElementById('desce'),'c');
-document.getElementById('bd').onclick=()=>{const m=document.getElementById('missao');m.style.display=m.style.display==='block'?'none':'block';};
+const livro=abrir=>{const m=document.getElementById('missao');m.style.display=abrir?'block':'none';document.body.classList.toggle('livro',abrir);m.scrollTop=0;};
+document.getElementById('bd').onclick=()=>livro(document.getElementById('missao').style.display!=='block');
+document.getElementById('missao').onclick=()=>livro(false);
+document.getElementById('missao').addEventListener('wheel',e=>e.stopPropagation());
 document.getElementById('dia').onclick=diario;
 document.getElementById('mp').onclick=mapa;
 document.getElementById('vol').onclick=volume;
@@ -1910,12 +1916,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 25)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 26)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 25)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 26)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
