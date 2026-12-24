@@ -126,6 +126,11 @@ body.toque #teclas{display:none}
 #pa.mao{opacity:0;transform:translate(30%,110%);transition:transform .14s,opacity .14s}
 #pa.mao.cava{opacity:1;transform:none}
 #pa.mao.cava.bate{animation:bate .22s}
+#alto{display:none;left:0;right:0;bottom:16px;justify-content:center;gap:6px;flex-wrap:wrap;z-index:2}
+#alto button{min-width:52px;height:46px;padding:0 12px;background:#f7e3bd;border:2px solid #5a3a1a;border-radius:12px;font-weight:700;font-size:14px;color:#2d1a08;pointer-events:auto}
+#alto-mais,#alto-menos{font-size:22px!important}
+body.alto .ui:not(#aviso):not(#alto){display:none!important}
+body.alto #alto{display:flex!important}
 </style>
 </head>
 <body>
@@ -135,7 +140,8 @@ body.toque #teclas{display:none}
 <div class="ui" id="energia"></div>
 <button class="ui" id="acao"></button>
 <div id="veu"></div>
-<div class="ui" id="teclas">C cavar · V colocar · B mochila · N ação · M mapa · G construir<br>Setas: andar e girar · Espaço: pular</div>
+<div class="ui" id="alto"><button id="alto-girar">Girar</button><button id="alto-mais">+</button><button id="alto-menos">−</button><button id="alto-qual">Mapa todo</button><button id="alto-sair">Voltar</button></div>
+<div class="ui" id="teclas">C cavar · V colocar · B mochila · N ação · M mapa · G construir · T ver de cima<br>Setas: andar e girar · Espaço: pular</div>
 <div class="ui" id="rumo"><span>▲</span><span></span></div>
 <div class="ui" id="aviso"></div>
 <img class="ui" id="pa" alt="">
@@ -367,8 +373,8 @@ function pedaco(cx,cz){
 function atualizarPedacos(maximo){
   const falta=[];
   for(let cx=0;cx<NX;cx++)for(let cz=0;cz<NZ;cz++){
-    const k=cx+','+cz,d=Math.hypot((cx+.5)*CH-p.x,Z0+(cz+.5)*CH-p.z);
-    if(d<70&&!pedacos[k])falta.push([d,cx,cz]);else if(d>90&&pedacos[k])apagar(k);
+    const k=cx+','+cz,d=Math.hypot((cx+.5)*CH-(alto?alto.x:p.x),Z0+(cz+.5)*CH-(alto?alto.z:p.z)),ver=alto?(alto.tudo?999:90):70;
+    if(d<ver&&!pedacos[k])falta.push([d,cx,cz]);else if(d>ver+20&&pedacos[k])apagar(k);
   }
   falta.sort((a,b)=>a[0]-b[0]).slice(0,maximo).forEach(f=>pedaco(f[1],f[2]));
 }
@@ -867,7 +873,39 @@ function agir(){if(painel.style.display==='none'&&acaoAtual)acaoAtual[1]();}
 function mapa(){
   const pos=(x,z)=>`left:${12+76*x/W}%;top:${14+70*(z-Z0)/PROF}%`;
   const marcas=LUGARES.map((l,i)=>`<span class="marca" style="${pos(l.x,l.z)}">${visitados.includes(l.k)?fig(50):''}<b>${i+1}</b></span>`).join('');
-  mostrar(`<h2>Mapa</h2><div id="mapa">${fig('mapa','fundo')}${marcas}<span class="marca meu" style="${pos(CX+18,CZ+18)}"><b>★</b></span><span class="marca eu" style="${pos(p.x,p.z)}">${fig(GUIAS[guia].parado)}</span></div><p class="legenda">${LUGARES.map((l,i)=>`${i+1}. ${l.nome}`).join('<br>')}<br>★ é o seu município. O mar fica na parte de baixo e o sertão no alto.</p>`,[['Fechar',fechar]]);caixa.classList.add('longo');
+  mostrar(`<h2>Mapa</h2><div id="mapa">${fig('mapa','fundo')}${marcas}<span class="marca meu" style="${pos(CX+18,CZ+18)}"><b>★</b></span><span class="marca eu" style="${pos(p.x,p.z)}">${fig(GUIAS[guia].parado)}</span></div><p class="legenda">${LUGARES.map((l,i)=>`${i+1}. ${l.nome}`).join('<br>')}<br>★ é o seu município. O mar fica na parte de baixo e o sertão no alto.</p>`,[['Ver o mapa de cima',()=>verDeCima(true)],['Fechar',fechar]]);caixa.classList.add('longo');
+}
+
+/* ---------- vista de cima ---------- */
+let alto=null,euAlto=null,arrasto=null;
+const INCL_ALTO=.96;
+const distAlto=()=>{const t=Math.tan(cam.fov*Math.PI/360),r=alto.tudo?124:23;return Math.max(r/(t*cam.aspect),r*(alto.tudo?.6:1)*Math.sin(INCL_ALTO)/t)/alto.zoom;};
+function focoAlto(tudo){alto.tudo=tudo;alto.zoom=1;alto.giro=0;alto.x=tudo?W/2:CX+18;alto.z=tudo?Z0+PROF/2:CZ+18;document.getElementById('alto-qual').textContent=tudo?'Meu município':'Mapa todo';}
+async function verDeCima(tudo=false){
+  fechar();document.exitPointerLock?.();Object.keys(tecla).forEach(k=>tecla[k]=false);largar();soltar();
+  alto={};focoAlto(tudo);document.body.classList.add('alto');
+  cam.far=1500;cam.updateProjectionMatrix();cena.fog.near=1000;cena.fog.far=2000;
+  if(ceuMesh)ceuMesh.visible=false;if(solS)solS.visible=false;nuvens.forEach(n=>n.visible=false);contorno.visible=false;
+  if(!euAlto){const s=await sprite(GUIAS[guia].parado,p.x,p.y,p.z,4);s.userData.im=texturas[GUIAS[guia].parado].image;euAlto=s;}
+  euAlto.visible=!!alto;atualizarPedacos(999);
+  aviso('Arraste para passear. Use Girar, + e − para ver melhor.',3500);
+}
+function sairDeCima(){
+  if(!alto)return;alto=null;arrasto=null;document.body.classList.remove('alto');
+  cam.far=200;cam.updateProjectionMatrix();cena.fog.near=30;cena.fog.far=70;
+  if(ceuMesh)ceuMesh.visible=true;if(solS)solS.visible=true;nuvens.forEach(n=>n.visible=true);if(euAlto)euAlto.visible=false;
+}
+const zoomAlto=k=>alto.zoom=Math.max(.7,Math.min(alto.tudo?6:2.5,alto.zoom*k));
+function arrastar(dx,dy){
+  const u=2*distAlto()*Math.tan(cam.fov*Math.PI/360)/innerHeight,c=Math.cos(alto.giro),n=Math.sin(alto.giro),v=dy*u/Math.sin(INCL_ALTO);
+  alto.x=Math.max(0,Math.min(W,alto.x-c*dx*u-n*v));alto.z=Math.max(Z0,Math.min(D,alto.z+n*dx*u-c*v));
+}
+function camaraDeCima(dt){
+  const lado=(tecla.r?1:0)-(tecla.l?1:0),frente=(tecla.f?1:0)-(tecla.b?1:0);
+  if(lado||frente)arrastar(-lado*dt*innerHeight*.5,frente*dt*innerHeight*.5);
+  const d=distAlto(),h=d*Math.cos(INCL_ALTO);
+  cam.position.set(alto.x+Math.sin(alto.giro)*h,4+d*Math.sin(INCL_ALTO),alto.z+Math.cos(alto.giro)*h);cam.lookAt(alto.x,4,alto.z);
+  if(euAlto){const e=alto.tudo?12/Math.sqrt(alto.zoom):3,im=euAlto.userData.im;euAlto.scale.set(e*im.width/im.height,e,1);euAlto.position.set(p.x,Math.max(4,p.y),p.z);}
 }
 
 /* ---------- meu município: construções e ecossistema ---------- */
@@ -985,10 +1023,12 @@ function projetos(){
       if(g!==aba)continue;
       const b=botao('',()=>construir(t));b.className='receita';b.innerHTML=`${icoObra(img)} ${n}${criativo?'':` · ${custo} pontos`}`;b.disabled=!criativo&&saldo()<custo;
     }
+    botao('Ver de cima',()=>verDeCima());
     if(X.obras.length)botao('Desfazer a última construção',desfazer);
   }else{
     const d=document.createElement('p');d.innerHTML='Você ganhou um terreno para criar o seu município. Construa casas e serviços, plante, cuide da água, da energia, do lixo e dos animais até formar um ecossistema completo.<br><br>Ganhe pontos com medalhas, colheitas, pesca e coleta de lixo.';caixa.appendChild(d);
     botao('Ir para o meu terreno',irTerreno);
+    botao('Ver meu município de cima',()=>verDeCima());
   }
   botao('Fechar',fechar);
 }
@@ -1059,7 +1099,7 @@ function alternarSom(){
 }
 let ronco=null;
 function motor(){
-  if(!carro||painel.style.display!=='none'||!buffers.motor){if(ronco){ronco.f.stop();ronco=null;}return;}
+  if(!carro||alto||painel.style.display!=='none'||!buffers.motor){if(ronco){ronco.f.stop();ronco=null;}return;}
   if(!ronco){const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers.motor;f.loop=true;g.gain.value=0;f.connect(g).connect(gFx);f.start();ronco={f,g};}
   const a=Math.min(1,Math.abs((tecla.f?1:0)-(tecla.b?1:0)-(Math.abs(eixo.y)<.35?0:eixo.y)));
   ronco.f.playbackRate.setTargetAtTime(.8+.8*a,audio.currentTime,.12);ronco.g.gain.setTargetAtTime(.1+.2*a,audio.currentTime,.1);
@@ -1083,6 +1123,14 @@ addEventListener('keydown',e=>{
     return;
   }
   janela=null;
+  if(alto){
+    if(e.code==='Escape'||e.code==='KeyT')sairDeCima();
+    if(e.code==='Equal'||e.code==='NumpadAdd')zoomAlto(1.25);
+    if(e.code==='Minus'||e.code==='NumpadSubtract')zoomAlto(.8);
+    if(MAPA[e.code]){tecla[MAPA[e.code]]=true;e.preventDefault();}
+    return;
+  }
+  if(e.code==='KeyT'){verDeCima();return;}
   if(e.code==='KeyC'&&performance.now()-cavouEm>250){cavouEm=performance.now();quebrar();}
   if(!e.repeat){
     if(e.code==='KeyV')colocar();
@@ -1125,6 +1173,11 @@ document.getElementById('dia').onclick=diario;
 document.getElementById('mp').onclick=mapa;
 document.getElementById('vol').onclick=volume;
 document.getElementById('con').onclick=projetos;
+document.getElementById('alto-girar').onclick=()=>alto.giro+=Math.PI/4;
+document.getElementById('alto-mais').onclick=()=>zoomAlto(1.3);
+document.getElementById('alto-menos').onclick=()=>zoomAlto(1/1.3);
+document.getElementById('alto-qual').onclick=()=>focoAlto(!alto.tudo);
+document.getElementById('alto-sair').onclick=sairDeCima;
 document.getElementById('acao').onclick=agir;
 document.getElementById('energia').onclick=comer;
 
@@ -1136,6 +1189,7 @@ const preso=()=>document.pointerLockElement===tela;
 function largar(){if(toque){clearTimeout(toque.t);clearInterval(toque.r);toque=null;}}
 tela.addEventListener('contextmenu',e=>e.preventDefault());
 tela.addEventListener('pointerdown',e=>{
+  if(alto){arrasto={id:e.pointerId,x:e.clientX,y:e.clientY};tela.setPointerCapture?.(e.pointerId);return;}
   if(e.pointerType==='mouse'){
     if(!preso()){
       try{const r=tela.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch{}
@@ -1159,6 +1213,8 @@ tela.addEventListener('pointerup',e=>{
   largar();
 });
 tela.addEventListener('pointercancel',largar);
+tela.addEventListener('pointermove',e=>{if(!alto||!arrasto||arrasto.id!==e.pointerId)return;arrastar(e.clientX-arrasto.x,e.clientY-arrasto.y);arrasto.x=e.clientX;arrasto.y=e.clientY;});
+for(const ev of ['pointerup','pointercancel'])tela.addEventListener(ev,()=>arrasto=null);
 document.addEventListener('mousemove',e=>{if(preso()&&painel.style.display==='none')girar(e.movementX,e.movementY,.0025);});
 addEventListener('keydown',e=>{
   if(painel.style.display!=='none'||!/^Digit[1-9]$/.test(e.code))return;
@@ -1167,6 +1223,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('wheel',e=>{
   if(painel.style.display!=='none')return;
+  if(alto){zoomAlto(e.deltaY>0?.87:1.15);return;}
   const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0);if(!ids.length)return;
   sel=ids[(ids.indexOf(sel)+(e.deltaY>0?1:-1)+ids.length)%ids.length];barra();
 });
@@ -1203,15 +1260,16 @@ function passo(dt){
 let antes=performance.now(),relogio=0;
 function laco(t){
   const dt=Math.min((t-antes)/1000,.05);antes=t;
-  if(painel.style.display==='none'){passo(dt);sonsDoPasso(dt);if((relogio+=dt)>3){relogio=0;salvar();}tesouros(dt,t);guias(t);explorar(t);viver(dt,t);minutos+=dt/60;}
+  if(alto){tesouros(dt,t);}
+  else if(painel.style.display==='none'){passo(dt);sonsDoPasso(dt);if((relogio+=dt)>3){relogio=0;salvar();}tesouros(dt,t);guias(t);explorar(t);viver(dt,t);minutos+=dt/60;}
   motor();correnteza(dt);
   diaNoite(painel.style.display==='none'?dt:0);if(ceuMesh)ceuMesh.position.set(p.x,0,p.z);
-  cam.position.set(p.x,p.y+1.55,p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');
-  const a=painel.style.display==='none'?alvo(toque&&!toque.mouse?toque:undefined):null;
+  if(alto)camaraDeCima(dt);else{cam.position.set(p.x,p.y+1.55,p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');}
+  const a=!alto&&painel.style.display==='none'?alvo(toque&&!toque.mouse?toque:undefined):null;
   contorno.visible=!!a;if(a)contorno.position.set(a.c[0]+.5,a.c[1]+.5,a.c[2]+.5);
-  atualizarPedacos(2);
+  atualizarPedacos(alto?6:2);
   if(solS)solS.position.set(p.x+18,26,p.z-55);
-  for(const q of quadros) q.rotation.y=Math.atan2(cam.position.x-q.position.x,cam.position.z-q.position.z);
+  for(const q of quadros){if(alto){q.rotation.order='YXZ';q.rotation.set(-INCL_ALTO,alto.giro,0);}else q.rotation.set(0,Math.atan2(cam.position.x-q.position.x,cam.position.z-q.position.z),0);}
   render.render(cena,cam);
   requestAnimationFrame(laco);
 }
@@ -1237,7 +1295,7 @@ const ceu=await carregar(31);
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();await montarObras();barra();missao();
 requestAnimationFrame(laco);
 function inicio(){
-  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 18)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
+  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 19)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
   const lerNome=()=>{nome=document.getElementById('nome').value.trim();};
   for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{lerNome();escolher(k);});
   botao(criativo?'Modo: criativo (tocar para mudar)':'Modo: aventura (tocar para mudar)',()=>{lerNome();trocarModo(!criativo);inicio();});
@@ -1245,7 +1303,7 @@ function inicio(){
 }
 document.body.classList.toggle('criativo',criativo);
 inicio();
-window.__jogo={CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,relatorio,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
+window.__jogo={verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,relatorio,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
 </body>
 </html>
