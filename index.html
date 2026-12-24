@@ -143,6 +143,14 @@ body.alto #alto{display:flex!important}
 @media print{body>*{display:none!important}body{overflow:visible!important;background:#fff!important}body>#impressao{display:block!important;white-space:pre-wrap;font:14px/1.6 sans-serif;color:#000;padding:20px}}
 body.livro #missao{z-index:4;box-sizing:border-box;max-width:min(340px,calc(100vw - 90px));max-height:calc(100% - 100px);overflow-y:auto;touch-action:pan-y;cursor:pointer;background:#f7e3bd}
 body.livro #aviso,body.livro #teclas,body.livro #visita,body.livro #acao{display:none!important}
+#pa.vara.lance{animation:lance .65s ease-in-out}
+#pa.vara.espera{animation:esperar 2.2s ease-in-out infinite}
+#pa.vara.mordeu{animation:treme .16s linear infinite}
+#pa.vara.puxa{animation:puxa .4s ease-out}
+@keyframes lance{0%{transform:none}45%{transform:rotate(32deg) translateY(8%)}75%{transform:rotate(-30deg)}100%{transform:none}}
+@keyframes esperar{50%{transform:rotate(-3deg) translateY(2%)}}
+@keyframes treme{25%{transform:rotate(-7deg) translate(-2%,3%)}75%{transform:rotate(4deg)}}
+@keyframes puxa{40%{transform:rotate(28deg) translateY(-4%)}}
 </style>
 </head>
 <body>
@@ -567,6 +575,7 @@ function alvo(tela){
 }
 let baixar=0;
 function quebrar(onde){
+  if(pescando)return puxar();
   if(atacar(onde))return;
   const pa=document.getElementById('pa');pa.classList.remove('bate');void pa.offsetWidth;pa.classList.add('bate','cava');clearTimeout(baixar);baixar=setTimeout(()=>pa.classList.remove('cava'),650);
   const a=alvo(onde);if(!a||a.c[1]===0||a.v===21)return;
@@ -583,6 +592,7 @@ function bate(x,y,z){
   return false;
 }
 function colocar(onde){
+  if(pescando)return puxar();
   if(atacar(onde))return;
   const a=alvo(onde);if(!a||!a.ant||!(inv[sel]>0))return;
   const [x,y,z]=a.ant;if(!dentro(x,y,z)||y>=H-1)return;
@@ -820,11 +830,47 @@ function margem(){
   return null;
 }
 let pescando=null;
+// pescaria: lançar, esperar, fisgar e puxar a tempo. A boia usa a arte ARTE.boia quando existir
 function pescar(){
-  if(pescando)return;
-  tocar('agua');aviso('Linha na água… aguarde',2500);
-  pescando={x:p.x,z:p.z,t:setTimeout(()=>{const ok=Math.hypot(p.x-pescando.x,p.z-pescando.z)<2.5;pescando=null;
-    if(ok){X.com.peixe++;X.bonus+=2;tocar('coletar');aviso('Fisgou! Peixe na mochila.');salvar();}else aviso('O peixe escapou. Fique parado.');},2600+Math.random()*1800)};
+  if(pescando)return puxar();
+  const q={x:p.x,z:p.z,fase:'lance',ini:performance.now(),boia:null};pescando=q;
+  tocar('pulo',.3);aviso('Lançando a linha…',900);
+  q.t=setTimeout(()=>{
+    if(pescando!==q)return;
+    q.fase='espera';tocar('agua');aviso('Fique parado e espere o peixe morder…',2500);porBoia(q);
+    q.t=setTimeout(()=>{
+      if(pescando!==q)return;
+      q.fase='mordeu';tocar('coletar');aviso('MORDEU! Toque ou clique para puxar!',1500);
+      q.t=setTimeout(()=>{if(pescando===q){fimPesca();aviso('O peixe escapou. Puxe mais rápido.');}},1500);
+    },2000+Math.random()*3500);
+  },650);
+}
+async function porBoia(q){
+  if(!ARTE.boia)return;
+  for(const d of [3,2.5,2,1.5,3.5,1]){
+    const x=p.x-Math.sin(p.giro)*d,z=p.z-Math.cos(p.giro)*d;if(!temAgua(x,z))continue;
+    let y=H-1;while(y>0&&ler(Math.floor(x),y,Math.floor(z))!==7)y--;
+    const sp=await sprite('boia',x,y+.85,z,.5);
+    if(pescando===q){q.boia=sp;q.base=y+.85;}else tirarSprite(sp);
+    return;
+  }
+}
+function tirarSprite(sp){cena.remove(sp);const k=quadros.indexOf(sp);if(k>=0)quadros.splice(k,1);}
+function fimPesca(){
+  const q=pescando;if(!q)return;clearTimeout(q.t);if(q.boia)tirarSprite(q.boia);pescando=null;
+  const pa=document.getElementById('pa');pa.classList.remove('lance','espera','mordeu');pa.classList.add('puxa');setTimeout(()=>pa.classList.remove('puxa'),400);
+}
+function puxar(){
+  const q=pescando;if(!q)return;
+  if(q.fase==='mordeu'){fimPesca();X.com.peixe++;X.bonus+=2;tocar('medalha',.5);aviso('Fisgou! Peixe na mochila.');salvar();}
+  else if(performance.now()-q.ini>1200){fimPesca();aviso('Puxou cedo demais. Espere o peixe morder.');}
+}
+function animarPesca(){
+  const q=pescando;if(!q)return;
+  if(Math.hypot(p.x-q.x,p.z-q.z)>2.5){fimPesca();aviso('Você andou e a linha saiu da água.');return;}
+  const pa=document.getElementById('pa');
+  for(const f of ['lance','espera','mordeu'])pa.classList.toggle(f,q.fase===f);
+  if(q.boia){const t=performance.now()/1000;q.boia.position.y=q.base+(q.fase==='mordeu'?-.22+Math.sin(t*30)*.08:Math.sin(t*3)*.05);}
 }
 function embarcar(){barco=true;p.x=PONTOS.jangada[0];p.z=36.5;p.y=3.6;p.vy=0;p.giro=Math.PI;salvar();aviso('Navegue para o alto-mar. A seta para baixo dá ré.',3500);}
 function desembarcar(){const m=margem();if(!m){aviso('Chegue mais perto da praia');return;}barco=false;[p.x,p.z]=m;p.y=4;p.vy=0;salvar();}
@@ -874,6 +920,7 @@ function escolherAcao(){
   const chave=!carro&&!barco&&alavanca();if(chave)return chave;
   if(criativo)return null;
   if(carro)return ['Sair do buggy',sairCarro];
+  if(pescando)return ['Puxar!',pescar];
   if(barco)return margem()?['Descer',desembarcar]:['Pescar',pescar];
   if(longe(carroEm())<2.2)return ['Dirigir buggy',dirigir];
   if(longe(PONTOS.artesa)<2)return ['Conversar',artesaFala];
@@ -1979,7 +2026,7 @@ function laco(t){
   const dt=Math.min((t-antes)/1000,.05);antes=t;
   if(alto){tesouros(dt,t);}
   else if(painel.style.display==='none'){passo(dt);sonsDoPasso(dt);if((relogio+=dt)>3){relogio=0;salvar();}tesouros(dt,t);guias(t);explorar(t);viver(dt,t);minutos+=dt/60;}
-  motor();riacho();correnteza(dt);rede(dt);
+  motor();riacho();correnteza(dt);rede(dt);animarPesca();
   if((painel.style.display!=='none'||alto)&&somCorrida){try{somCorrida.stop();}catch{}somCorrida=null;passoEm=0;}
   diaNoite(painel.style.display==='none'?dt:0);moverInimigos(dt);if(ceuMesh)ceuMesh.position.set(p.x,0,p.z);
   if(alto)camaraDeCima(dt);else{cam.position.set(p.x,p.y+(tecla.c&&!voando?1.3:1.55),p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');}
@@ -2017,12 +2064,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 28)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 29)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 28)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 29)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
@@ -2037,7 +2084,7 @@ function inicio(q){
 }
 document.body.classList.toggle('criativo',criativo);
 if(perfis.length)quem();else inicio();
-window.__jogo={inimigos,atacar,set hora(v){hora=v},get voando(){return voando},estudar,rodada,relatorioAluno,textoRelatorio,quem,get perfis(){return perfis},painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
+window.__jogo={pescar,puxar,quebrar2:quebrar,get pescando(){return pescando},inimigos,atacar,set hora(v){hora=v},get voando(){return voando},estudar,rodada,relatorioAluno,textoRelatorio,quem,get perfis(){return perfis},painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
 </body>
 </html>
