@@ -105,6 +105,10 @@ body.criativo #acao{display:none!important}
 #caixa .marca.eu img{width:34px;max-width:34px;max-height:44px}
 #caixa .legenda{font-size:11.5px;line-height:1.35}
 @media (max-height:520px){#menu #mp{width:64px}#acao{right:92px;bottom:96px}#mapa{width:40%;margin:2px auto}#pa.raft{width:70vw!important}}
+#teclas{left:10px;bottom:240px;background:#f7e3bdee;border:2px solid #5a3a1a;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.5;pointer-events:none}
+body.toque #teclas{display:none}
+@media (pointer:coarse){#teclas{display:none}}
+@media (max-height:520px){#teclas{left:170px;bottom:66px}}
 </style>
 </head>
 <body>
@@ -114,6 +118,7 @@ body.criativo #acao{display:none!important}
 <div class="ui" id="energia"></div>
 <button class="ui" id="acao"></button>
 <div id="veu"></div>
+<div class="ui" id="teclas">C cavar · V colocar · B mochila · N ação · M mapa<br>Setas: andar e girar · Espaço: pular</div>
 <div class="ui" id="rumo"><span>▲</span><span></span></div>
 <div class="ui" id="aviso"></div>
 <img class="ui" id="pa" alt="">
@@ -818,11 +823,23 @@ document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio
 
 /* ---------- controles ---------- */
 const tecla={};
-const MAPA={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'j',ShiftLeft:'c',KeyC:'c'};
+const MAPA={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',Space:'j',ShiftLeft:'c',ShiftRight:'c'};
+let cavouEm=0,janela=null;
 addEventListener('keydown',e=>{
-  if(painel.style.display!=='none')return;
+  if(painel.style.display!=='none'){
+    if(janela&&!e.repeat&&(e.code===janela||e.code==='Escape')){janela=null;fechar();}
+    return;
+  }
+  janela=null;
+  if(e.code==='KeyC'&&performance.now()-cavouEm>250){cavouEm=performance.now();quebrar();}
+  if(!e.repeat){
+    if(e.code==='KeyV')colocar();
+    if(e.code==='KeyB'){mochila();janela='KeyB';}
+    if(e.code==='KeyN')agir();
+    if(e.code==='KeyM'){mapa();janela='KeyM';}
+  }
   if(MAPA[e.code]){tecla[MAPA[e.code]]=true;e.preventDefault();}
-  if(e.code==='KeyQ')quebrar();if(e.code==='KeyE')colocar();if(e.code==='KeyF')agir();if(e.code==='KeyM')mapa();
+  if(e.code==='KeyQ')quebrar();if(e.code==='KeyE')colocar();if(e.code==='KeyF')agir();
 });
 addEventListener('keyup',e=>{if(MAPA[e.code])tecla[MAPA[e.code]]=false});
 addEventListener('blur',()=>Object.keys(tecla).forEach(k=>tecla[k]=false));
@@ -960,11 +977,11 @@ const ceu=await carregar(31);
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();barra();missao();
 requestAnimationFrame(laco);
 function inicio(){
-  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 12)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
+  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 13)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
   const lerNome=()=>{nome=document.getElementById('nome').value.trim();};
   for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{lerNome();escolher(k);});
   botao(criativo?'Modo: criativo (tocar para mudar)':'Modo: aventura (tocar para mudar)',()=>{lerNome();trocarModo(!criativo);inicio();});
-  botao('Como jogar',()=>{lerNome();mostrar('<h2>Como jogar</h2><p><b>Celular:</b> setas para cima e para baixo andam, para os lados giram. Arraste para olhar, toque coloca, segure quebra.<br><br><b>Computador:</b> clique para olhar com o mouse. W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco, F faz a ação, M abre o mapa, Shift desce no criativo.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>',[['Voltar',inicio]]);});
+  botao('Como jogar',()=>{lerNome();mostrar('<h2>Como jogar</h2><p><b>Celular:</b> setas para cima e para baixo andam, para os lados giram. Arraste para olhar, toque coloca, segure quebra.<br><br><b>Computador:</b> clique para olhar com o mouse. W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco, <br><b>C</b> cava, <b>V</b> coloca, <b>B</b> abre a mochila, <b>N</b> faz a ação, <b>M</b> abre o mapa. As setas andam e giram. Shift desce no criativo.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>',[['Voltar',inicio]]);});
 }
 document.body.classList.toggle('criativo',criativo);
 inicio();
