@@ -73,7 +73,7 @@ img{-webkit-user-drag:none}
  #pa{width:min(32vw,250px)!important}
 }
 #menu{top:8px;gap:5px;align-items:flex-end}
-#menu #of,#menu #dia,#menu #aj{width:64px;height:30px;font-size:12px}
+#menu #est,#menu #of,#menu #dia,#menu #aj{width:64px;height:30px;font-size:12px}
 #missao{left:8px;top:44px}
 #rumo{left:8px;top:8px;display:none;gap:6px;align-items:center;background:#f7e3bdee;border:2px solid #5a3a1a;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:700;max-width:66vw;pointer-events:none}
 #rumo span:first-child{display:inline-block}
@@ -122,7 +122,7 @@ body.toque #teclas{display:none}
 .barras i b{display:block;height:100%;background:#3c9a3c}
 .barras small{display:block;opacity:.8}
 .meu b{color:#c0391b;font-size:18px}
-@media (max-height:520px){#menu{gap:4px}#menu #of,#menu #dia,#menu #mp,#menu #aj,#menu #vol,#menu #con{width:56px;font-size:10.5px}#menu button{width:44px;height:44px}}
+@media (max-height:520px){#menu{gap:4px}#menu #est,#menu #of,#menu #dia,#menu #mp,#menu #aj,#menu #vol,#menu #con{width:56px;font-size:10.5px}#menu button{width:44px;height:44px}}
 #pa.mao{opacity:0;transform:translate(30%,110%);transition:transform .14s,opacity .14s}
 #pa.mao.cava{opacity:1;transform:none}
 #pa.mao.cava.bate{animation:bate .22s}
@@ -139,12 +139,15 @@ body.alto #alto{display:flex!important}
 #visita #visita-falar{display:none;background:#2f8f3f}
 #visita-nome{pointer-events:auto}
 .nomej{display:none;transform:translate(-50%,-100%);background:#f7e3bdee;border:1.5px solid #5a3a1a;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:none}
+#impressao{display:none}
+@media print{body>*{display:none!important}body{overflow:visible!important;background:#fff!important}body>#impressao{display:block!important;white-space:pre-wrap;font:14px/1.6 sans-serif;color:#000;padding:20px}}
 </style>
 </head>
 <body>
 <div class="ui" id="mira">+</div>
 <div class="ui" id="missao"></div>
-<div class="ui" id="menu"><button class="arte" id="bm">Mochila</button><button class="arte" id="bd">Missões</button><button id="of">Oficina</button><button id="dia">Diário</button><button id="mp">Mapa</button><button id="aj">Ajustes</button><button id="vol">Volume</button><button id="con">Construir</button></div>
+<div id="impressao"></div>
+<div class="ui" id="menu"><button class="arte" id="bm">Mochila</button><button class="arte" id="bd">Missões</button><button id="est">Estudar</button><button id="of">Oficina</button><button id="dia">Diário</button><button id="mp">Mapa</button><button id="aj">Ajustes</button><button id="vol">Volume</button><button id="con">Construir</button></div>
 <div class="ui" id="energia"></div>
 <button class="ui" id="acao"></button>
 <div id="veu"></div>
@@ -514,7 +517,15 @@ function guias(t){
 const CHAVE='beberibeEmBlocos3';
 let criativo=false;
 try{criativo=localStorage.getItem(CHAVE+'modo')==='criativo';}catch{}
-const chaveModo=()=>CHAVE+(criativo?'c':'');
+// cada aluno do aparelho tem o seu progresso
+let perfil='',perfis=[];
+try{
+  perfis=JSON.parse(localStorage.getItem(CHAVE+'perfis'))||null;
+  if(!perfis){const antigo=localStorage.getItem(CHAVE)||localStorage.getItem(CHAVE+'c');
+    perfis=antigo?[{id:'',n:String(JSON.parse(antigo).nome||'Jogador 1').slice(0,30)}]:[];localStorage.setItem(CHAVE+'perfis',JSON.stringify(perfis));}
+}catch{perfis=[];}
+const gravarPerfis=()=>{try{localStorage.setItem(CHAVE+'perfis',JSON.stringify(perfis));}catch{}};
+const chaveModo=()=>CHAVE+(perfil?':'+perfil:'')+(criativo?'c':'');
 let nome='',visitados,casaFeita,acertos,erros,minutos,X,barco=false,carro=false,buggyS;
 const PLOTS=[[74,26],[76,26],[78,26],[74,28],[76,28],[78,28]];
 const estadoNovo=()=>({en:10,gal:-1,moedas:0,vendas:0,missao:null,moveis:[],mascara:false,pa:false,paLigada:false,turbo:0,com:{tapioca:2,caju:0,coco:0,peixe:0,mandioca:0,milho:0,feijao:0,ovo:0,cuscuz:0,baiao:0,suco:0,concha:0},plots:PLOTS.map(()=>({s:0,tipo:'',t:0})),feitos:{},lixo:[],folhas:0,obras:[],bonus:0});
@@ -672,18 +683,11 @@ function oficina(){
 function diario(){
   const itens=LUGARES.map(l=>`${visitados.includes(l.k)?'🏅':'⬜'} ${l.nome}`).join('<br>');
   mostrar(`<h2>Diário de ${esc(nome||GUIAS[guia].nome)}</h2><p>${criativo?'Modo criativo: sem missões.':`<b>${medalhas()}/${TOTAL} medalhas</b><br>${feito?'🏅':'⬜'} Garrafinha<br>${feito2?'🏅':'⬜'} Cesta da praia<br>${casaFeita?'🏅':'⬜'} Casa<br>${EXTRAS.map(([k,n])=>(X.feitos[k]?'🏅 ':'⬜ ')+n).join('<br>')}<br>${itens}`}</p>`,
-   [['Missão do professor',missaoProf],['Relatório para o professor',relatorio],['Fechar',fechar]]);
+   [['Missão do professor',missaoProf],['Relatório para o professor',relatorioAluno],['Fechar',fechar]]);
   if(!criativo&&visitados.length)for(const l of LUGARES.filter(l=>visitados.includes(l.k)))
     botao('Voltar a: '+l.nome,()=>{p.x=l.x;p.z=l.z;p.y=l.y??chaoEm(l.x,l.z);p.vy=0;barco=carro=false;fechar();});
 }
 const esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function relatorio(){
-  const txt=`Beberibe em Blocos\nAluno(a): ${nome||'não informado'}\nData: ${new Date().toLocaleDateString('pt-BR')}\nMedalhas: ${medalhas()}/${TOTAL}\nRespostas certas: ${acertos}\nTentativas erradas: ${erros}\nTempo de jogo: ${Math.round(minutos)} min\nMoedas: ${X.moedas}\nMissão do professor: ${X.missao?X.missao.t+(X.missao.ok?' (concluída)':' (pendente)'):'nenhuma'}\nMunicípio: ${nivel(indicadores())} (${indicadores().map(i=>i[0]+' '+i[1]+'%').join(', ')})\nLugares: ${LUGARES.filter(l=>visitados.includes(l.k)).map(l=>l.nome).join(', ')||'nenhum'}`;
-  mostrar(`<h2>Relatório</h2><textarea id="rel" readonly rows="9">${esc(txt)}</textarea>`,[['Copiar',()=>{
-    const a=document.getElementById('rel');a.select();
-    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>document.execCommand('copy'));aviso('Relatório copiado');
-  }],['Voltar',diario]]);
-}
 function certificado(){
   mostrar(figura(41)+`<h2>Certificado de explorador</h2><p><b>${esc(nome||GUIAS[guia].nome)}</b><br>descobriu os lugares de Beberibe e conquistou ${TOTAL} medalhas em ${new Date().toLocaleDateString('pt-BR')}.</p>`+figura(50),[['Continuar',fechar]]);
 }
@@ -700,6 +704,11 @@ function ajustes(){
   botao('Recomeçar este modo',()=>mostrar('<p>Apagar o que foi construído e conquistado neste modo?</p>',[['Sim, recomeçar',()=>{novo();reiniciar();fechar();}],['Não',fechar]]));
   botao('Jogar juntos (sala)',painelSala);
   botao('Guardar ou carregar progresso',codigo);
+  botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());
+  botao('Trocar de aluno',()=>{if(sala)sairSala();if(visita)sairVisita();salvar();quem();});
+  botao('Apagar o meu perfil',()=>mostrar(`<p>Apagar todo o progresso de <b>${esc(nome)}</b> neste aparelho?</p>`,[['Sim, apagar',()=>{if(sala)sairSala();if(visita)sairVisita();
+    try{for(const k of [chaveTrilha(),CHAVE+(perfil?':'+perfil:''),CHAVE+(perfil?':'+perfil:'')+'c'])localStorage.removeItem(k);}catch{}
+    perfis=perfis.filter(q=>q.id!==perfil);gravarPerfis();if(perfis.length)quem();else{perfil='';abrirSalvo();nome='';reiniciar();inicio();}}],['Não',fechar]]));
   if(sala){}else if(visita)botao('Voltar ao meu mapa',()=>{fechar();sairVisita();});else botao('Visitar o mapa de um colega',painelVisita);
   botao('Voltar ao jogo',fechar);
 }
@@ -1115,13 +1124,163 @@ function extras(dt){
 }
 const corSeca=new THREE.Color('#c08a4a');
 
+/* ---------- trilha por disciplina ---------- */
+// [pergunta, certa, errada, errada, explicação]
+const DISC={por:'Português',mat:'Matemática',cie:'Ciências',his:'História',geo:'Geografia'};
+const BANCO={
+por:[[
+['Em "A jangada saiu cedo para o mar", qual é o verbo?','saiu','jangada','cedo','Verbo indica ação, estado ou fenômeno. "Saiu" é a ação feita pela jangada.'],
+['Qual palavra é um substantivo próprio?','Beberibe','praia','cidade','Substantivo próprio dá nome particular a alguém ou a um lugar e se escreve com inicial maiúscula.'],
+['Qual é o plural de "pescador"?','pescadores','pescadors','pescadoris','Palavras terminadas em R fazem o plural com ES.'],
+['Em "areia colorida", a palavra "colorida" é:','um adjetivo','um verbo','um pronome','Adjetivo caracteriza o substantivo: diz como é a areia.'],
+['Qual palavra tem o mesmo sentido de "bonito"?','belo','feio','antigo','Palavras de sentido parecido são chamadas sinônimos.'],
+['Qual frase é uma pergunta?','Você já viu as falésias?','Vi as falésias ontem.','Que falésias lindas!','O ponto de interrogação marca a pergunta.'],
+['Qual palavra está escrita corretamente?','exceção','excessão','esceção','"Exceção" se escreve com XC e Ç. Já "excesso" tem SS.'],
+['Em "Nós plantamos cajueiros", o sujeito é:','Nós','cajueiros','plantamos','Sujeito é o termo com o qual o verbo concorda: nós plantamos.']],[
+['Em "O mar é um espelho", há:','metáfora','comparação','onomatopeia','A metáfora aproxima duas ideias sem usar "como".'],
+['"Estudei, mas não entendi." A palavra "mas" indica:','oposição','causa','conclusão','"Mas" é uma conjunção adversativa: liga ideias que se opõem.'],
+['Qual frase está na voz passiva?','A casa foi construída pelo pedreiro.','O pedreiro construiu a casa.','O pedreiro está cansado.','Na voz passiva o sujeito recebe a ação.'],
+['Qual frase usa a crase corretamente?','Fomos à praia.','Fomos à pé.','Começou à chover.','Há crase quando a preposição "a" se junta ao artigo "a". Antes de verbo e de palavra masculina não há.'],
+['Um texto que defende uma opinião com argumentos é:','argumentativo','instrucional','narrativo','Artigos de opinião e redações dissertativas são argumentativos.'],
+['Em "Fazia dois anos que não chovia", o verbo "fazia" está certo porque:','indica tempo e fica no singular','concorda com "anos"','é um verbo no futuro','"Fazer" indicando tempo passado é impessoal: não vai para o plural.'],
+['Em "Comprei o livro que você indicou", "que" é:','pronome relativo','artigo','substantivo','O "que" retoma "o livro": é um pronome relativo.'],
+['Qual é o antônimo de "escassez"?','abundância','falta','seca','Antônimo é a palavra de sentido contrário. Escassez é falta; o contrário é abundância.']]],
+mat:[[
+['Quanto é 1/2 + 1/4?','3/4','2/6','1/8','Transforme 1/2 em 2/4. Então 2/4 + 1/4 = 3/4.'],
+['A artesã vende uma garrafinha por R$ 8. Quanto recebe por 7?','R$ 56','R$ 15','R$ 54','7 vezes 8 é igual a 56.'],
+['Quanto é 25% de 200?','50','25','75','25% é a quarta parte: 200 dividido por 4 é 50.'],
+['Um terreno retangular mede 10 m por 6 m. Qual é a área?','60 m²','32 m²','16 m²','Área do retângulo é comprimento vezes largura: 10 × 6 = 60.'],
+['E o perímetro de um terreno de 10 m por 6 m?','32 m','60 m','16 m','Perímetro é a soma dos quatro lados: 10+6+10+6 = 32.'],
+['Quanto é −3 + 8?','5','−11','11','Partindo de −3 e andando 8 para a direita na reta numérica, chega-se a 5.'],
+['Qual é o maior número?','0,7','0,65','0,099','Compare 0,70 com 0,65 e 0,099: 70 centésimos é o maior.'],
+['A média de 6, 8 e 10 é:','8','24','7','Some (24) e divida pela quantidade de números (3).']],[
+['Resolva: 2x + 5 = 17.','x = 6','x = 11','x = 12','Tire 5 dos dois lados (2x = 12) e divida por 2.'],
+['Quanto é 2 elevado a 5?','32','10','25','2 × 2 × 2 × 2 × 2 = 32.'],
+['Qual é a raiz quadrada de 144?','12','72','14','12 × 12 = 144.'],
+['Num triângulo retângulo, os catetos medem 3 e 4. A hipotenusa mede:','5','7','12','Pelo teorema de Pitágoras: 9 + 16 = 25, e a raiz de 25 é 5.'],
+['A soma dos ângulos internos de um triângulo é:','180°','360°','90°','Em todo triângulo plano a soma é 180 graus.'],
+['Um produto de R$ 80 tem 15% de desconto. Quanto custa?','R$ 68','R$ 65','R$ 92','15% de 80 é 12; 80 − 12 = 68.'],
+['Se 3 pedreiros fazem um muro em 8 dias, em quantos dias 6 pedreiros fazem, no mesmo ritmo?','4 dias','16 dias','6 dias','São grandezas inversamente proporcionais: o dobro de pedreiros, metade do tempo.'],
+['Ao lançar um dado comum, a chance de sair número par é:','1/2','1/6','1/3','São 3 pares (2, 4, 6) em 6 faces.']]],
+cie:[[
+['Como se chama o processo em que a planta produz o próprio alimento usando a luz?','Fotossíntese','Erosão','Digestão','A planta usa luz, água e gás carbônico e libera oxigênio.'],
+['A passagem da água do estado líquido para o gasoso é a:','evaporação','condensação','solidificação','É o que faz uma poça secar ao sol.'],
+['O que desgasta as falésias ao longo de muitos anos?','A erosão pela chuva, pelo mar e pelo vento','A fotossíntese','O campo magnético','Água e vento arrancam e carregam partículas da rocha.'],
+['Qual destes é um animal vertebrado?','Iguana','Caranguejo','Minhoca','A iguana tem coluna vertebral. O caranguejo tem carapaça externa.'],
+['Para onde deve ir uma garrafa plástica usada?','Para a coleta de recicláveis','Para o mar','Para ser queimada no quintal','O plástico pode ser reciclado; queimado ou jogado fora, polui.'],
+['Qual órgão bombeia o sangue pelo corpo?','Coração','Pulmão','Estômago','O coração funciona como uma bomba.'],
+['A Terra dá uma volta em torno de si mesma em cerca de:','24 horas','30 dias','365 dias','A rotação produz o dia e a noite.'],
+['O mosquito Aedes aegypti se reproduz principalmente em:','água parada','areia seca','fumaça','Eliminar água parada combate a dengue.']],[
+['A menor unidade viva dos seres é a:','célula','molécula','rocha','Todos os seres vivos são formados por células.'],
+['A fórmula da água é:','H₂O','CO₂','O₂','Cada molécula tem dois átomos de hidrogênio e um de oxigênio.'],
+['Qual fonte de energia é renovável?','Eólica','Carvão mineral','Petróleo','O vento não se esgota com o uso.'],
+['Na cadeia alimentar, as plantas são:','produtoras','decompositoras','consumidoras','Elas produzem o próprio alimento e sustentam os demais níveis.'],
+['A carga elétrica do elétron é:','negativa','positiva','nula','Prótons são positivos, nêutrons neutros e elétrons negativos.'],
+['A força que puxa os corpos para o centro da Terra é a:','gravidade','atrito','empuxo','É a atração gravitacional.'],
+['Onde fica a maior parte do material genético de uma célula humana?','No núcleo','Na membrana','No citoesqueleto','O DNA fica principalmente no núcleo.'],
+['O som se propaga no vácuo?','Não, ele precisa de um meio material','Sim, e mais rápido','Sim, mas só à noite','O som é uma vibração e precisa de ar, água ou sólidos.']]],
+his:[[
+['Antes da chegada dos europeus, o território que hoje é o Brasil era habitado por:','povos indígenas','ninguém','romanos','Havia muitos povos indígenas, com línguas e culturas diferentes.'],
+['Em que ano a esquadra de Cabral chegou ao Brasil?','1500','1822','1889','A frota chegou ao litoral da atual Bahia em abril de 1500.'],
+['A Independência do Brasil foi proclamada em:','1822','1500','1888','Em 7 de setembro de 1822.'],
+['A Lei Áurea, de 1888, determinou:','o fim legal da escravidão','a Proclamação da República','o voto feminino','Foi assinada em 13 de maio de 1888.'],
+['Qual foi a primeira província do Brasil a abolir a escravidão?','Ceará','São Paulo','Rio de Janeiro','O Ceará aboliu em 1884, quatro anos antes da Lei Áurea.'],
+['O jangadeiro cearense que se recusou a embarcar escravizados ficou conhecido como:','Dragão do Mar','Zumbi','Tiradentes','Francisco José do Nascimento liderou os jangadeiros em 1881.'],
+['Um objeto antigo que ajuda a conhecer o passado é:','uma fonte histórica','uma previsão','uma lenda sem valor','Objetos, documentos, fotos e relatos são fontes históricas.'],
+['A Proclamação da República no Brasil foi em:','1889','1822','1930','Em 15 de novembro de 1889.']],[
+['A Revolução Industrial começou em qual país?','Inglaterra','Brasil','China','Começou na segunda metade do século XVIII.'],
+['O lema "Liberdade, Igualdade, Fraternidade" está ligado à:','Revolução Francesa','Guerra do Paraguai','Revolução Industrial','A Revolução Francesa começou em 1789.'],
+['A Primeira Guerra Mundial ocorreu entre:','1914 e 1918','1939 e 1945','1889 e 1894','A de 1939 a 1945 foi a Segunda.'],
+['No Brasil, as mulheres conquistaram o direito de votar em:','1932','1822','1988','O Código Eleitoral de 1932 reconheceu o voto feminino.'],
+['A Constituição brasileira em vigor é de:','1988','1967','1824','É chamada de Constituição Cidadã.'],
+['A Guerra de Canudos aconteceu no sertão de qual estado?','Bahia','Ceará','Pará','Canudos foi destruído em 1897.'],
+['Quem governou o Brasil durante o Estado Novo (1937–1945)?','Getúlio Vargas','Juscelino Kubitschek','Dom Pedro II','O Estado Novo foi um período ditatorial de Vargas.'],
+['A Segunda Guerra Mundial terminou em:','1945','1918','1964','Em 1945, com a rendição da Alemanha e depois do Japão.']]],
+geo:[[
+['Beberibe fica em qual estado?','Ceará','Bahia','Pernambuco','Beberibe é um município do litoral leste do Ceará.'],
+['Qual é a capital do Ceará?','Fortaleza','Natal','Recife','Fortaleza é a capital e a maior cidade do estado.'],
+['O Ceará faz parte de qual região do Brasil?','Nordeste','Norte','Sudeste','O Nordeste tem nove estados.'],
+['A vegetação típica do sertão é a:','Caatinga','Floresta Amazônica','Mata de Araucárias','A Caatinga é adaptada à falta de chuva.'],
+['Os paredões de areia e argila junto ao mar de Morro Branco são:','falésias','dunas','recifes','As falésias são encostas íngremes esculpidas pela erosão.'],
+['Qual oceano banha o litoral do Brasil?','Atlântico','Pacífico','Índico','Todo o litoral brasileiro é banhado pelo Atlântico.'],
+['A linha imaginária que divide a Terra em hemisférios Norte e Sul é:','o Equador','o Meridiano de Greenwich','o Trópico de Câncer','Greenwich divide Leste e Oeste.'],
+['Num mapa, a escala serve para:','relacionar a distância no mapa com a real','mostrar o clima','indicar a população','Com a escala se calculam distâncias reais.']],[
+['A saída de pessoas do campo para a cidade chama-se:','êxodo rural','imigração','turismo','É uma migração interna do meio rural para o urbano.'],
+['Qual é o maior país da América do Sul?','Brasil','Argentina','Peru','O Brasil ocupa quase metade do continente.'],
+['O que significa a sigla IDH?','Índice de Desenvolvimento Humano','Instituto de Divisão Histórica','Índice de Demanda Hídrica','O IDH considera saúde, educação e renda.'],
+['A rotação e a inclinação à parte, a distribuição das estações do ano depende principalmente:','da inclinação do eixo da Terra e da translação','da distância até a Lua','das marés','O eixo inclinado muda a incidência do Sol ao longo do ano.'],
+['O clima predominante no interior do Ceará é:','semiárido','equatorial','subtropical','Tem chuvas poucas e irregulares.'],
+['A energia eólica, comum no litoral do Ceará, vem:','do vento','das ondas de rádio','do carvão','Aerogeradores transformam o vento em eletricidade.'],
+['Qual bioma é exclusivamente brasileiro?','Caatinga','Amazônia','Cerrado','A Caatinga ocorre apenas no Brasil; a Amazônia se estende por vários países.'],
+['O fuso horário é consequência principalmente:','da rotação da Terra','das correntes marítimas','do relevo','Como a Terra gira, o Sol nasce em horas diferentes em cada lugar.']]]
+};
+BANCO.geo[1][3][0]='As estações do ano acontecem principalmente por causa:';
+const NIVEL=['6º e 7º ano','8º e 9º ano'];
+const chaveTrilha=()=>CHAVE+'trilha:'+perfil;
+function lerTrilha(){try{const t=JSON.parse(localStorage.getItem(chaveTrilha()));if(t&&t.q)return t;}catch{}return {nivel:0,q:{}};}
+const gravarTrilha=t=>{try{localStorage.setItem(chaveTrilha(),JSON.stringify(t));}catch{}};
+// q['mat0-3'] = [vezes respondida, acertou de primeira (0/1), já dominou (0/1)]
+function resumo(t,d,n){
+  const r={resp:0,prim:0,dom:0,total:BANCO[d][n].length};
+  BANCO[d][n].forEach((_,i)=>{const e=t.q[d+n+'-'+i];if(e){r.resp++;r.prim+=e[1];r.dom+=e[2];}});
+  return r;
+}
+function estudar(){
+  if(visita&&!sala)sairVisita();
+  const t=lerTrilha();
+  mostrar(`<h2>Estudar</h2><p>Escolha a disciplina. Cada rodada tem 5 perguntas.</p>`,[]);
+  botao(`Série: ${NIVEL[t.nivel]} (tocar para mudar)`,()=>{t.nivel=1-t.nivel;gravarTrilha(t);estudar();});
+  for(const [d,n] of Object.entries(DISC)){const r=resumo(t,d,t.nivel);botao(`${n} · ${r.dom}/${r.total}${r.dom===r.total?' ★':''}`,()=>rodada(d));}
+  botao('Meu relatório',relatorioAluno);botao('Voltar ao jogo',fechar);caixa.classList.add('longo');
+}
+function rodada(d){
+  const t=lerTrilha(),n=t.nivel;
+  const ordem=BANCO[d][n].map((_,i)=>i).sort(()=>Math.random()-.5).sort((a,b)=>(t.q[d+n+'-'+a]?.[2]||0)-(t.q[d+n+'-'+b]?.[2]||0)).slice(0,5);
+  let k=0,certas=0;
+  const proxima=()=>{
+    if(k>=ordem.length){mostrar(`<h2>${DISC[d]}</h2><p>Você acertou ${certas} de ${ordem.length}.</p>`,[['Jogar outra rodada',()=>rodada(d)],['Outra disciplina',estudar],['Voltar ao jogo',fechar]]);caixa.classList.add('longo');return;}
+    const i=ordem[k],[p_,c,e1,e2,exp]=BANCO[d][n][i],id=d+n+'-'+i;
+    const responder=ok=>{
+      const t=lerTrilha(),e=t.q[id]||[0,ok?1:0,0];
+      if(ok&&!e[2]){X.bonus+=5;salvar();}
+      e[0]++;if(ok)e[2]=1;t.q[id]=e;gravarTrilha(t);if(ok)certas++;k++;tocar(ok?'acerto':'erro');
+      mostrar(`<h2>${ok?'Certo!':'Não foi desta vez'}</h2><p>${ok?'':`A resposta é <b>${c}</b>.<br>`}${exp}</p>`,[[k<ordem.length?'Próxima':'Ver resultado',proxima]]);caixa.classList.add('longo');
+    };
+    mostrar(`<h2>${DISC[d]} ${k+1}/${ordem.length}</h2><p>${p_}</p>`,[[c,()=>responder(true)],[e1,()=>responder(false)],[e2,()=>responder(false)]].sort(()=>Math.random()-.5));
+    caixa.classList.add('longo');
+  };
+  proxima();
+}
+function textoRelatorio(){
+  const t=lerTrilha(),l=['RELATÓRIO DO ALUNO - Beberibe em Blocos',`Aluno: ${nome||'(sem nome)'}`,`Data: ${new Date().toLocaleDateString('pt-BR')}`,''];
+  for(const n of [0,1]){
+    const linhas=Object.entries(DISC).map(([d,nd])=>[nd,resumo(t,d,n)]).filter(([,r])=>r.resp);
+    if(!linhas.length)continue;
+    l.push(NIVEL[n]+':');
+    for(const [nd,r] of linhas)l.push(`- ${nd}: perguntas respondidas: ${r.resp}; certas na primeira vez: ${r.prim}; dominadas: ${r.dom} de ${r.total}`);
+  }
+  if(l.length===4)l.push('Ainda não respondeu perguntas na trilha.');
+  l.push('',`No modo ${criativo?'criativo':'aventura'}: ${medalhas()} de ${TOTAL} medalhas, ${X.obras.length} construções, ${Math.round(minutos)} minutos de jogo, ${acertos} acertos e ${erros} erros nas missões.`,`Moedas: ${X.moedas}`,`Missão do professor: ${X.missao?X.missao.t+(X.missao.ok?' (concluída)':' (pendente)'):'nenhuma'}`,`Município: ${nivel(indicadores())} (${indicadores().map(i=>i[0]+' '+i[1]+'%').join(', ')})`,`Lugares: ${LUGARES.filter(l=>visitados.includes(l.k)).map(l=>l.nome).join(', ')||'nenhum ainda'}`,'','Registro feito pelo próprio jogo neste aparelho.');
+  return l.join('\n');
+}
+function relatorioAluno(){
+  const txt=textoRelatorio();
+  mostrar(`<h2>Meu relatório</h2><textarea id="rel" rows="9" readonly>${esc(txt)}</textarea>`,[
+    ['Copiar',()=>{const a=document.getElementById('rel');a.select();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>document.execCommand('copy'));aviso('Relatório copiado.');}]]);
+  if(navigator.share)botao('Enviar ao professor',()=>navigator.share({title:'Relatório do aluno',text:txt}).catch(()=>{}));
+  botao('Imprimir ou salvar em PDF',()=>{document.getElementById('impressao').textContent=txt;window.print();});
+  botao('Voltar',estudar);caixa.classList.add('longo');
+}
+
 /* ---------- jogar juntos: sala por código ---------- */
 const SB_URL='https://sromitxjpqfujjfsnfvo.supabase.co',SB_CHAVE='sb_publishable_qNUp0m6sAJshmOFVsB334Q_S6J9jcE8';
 const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const FRASES=['Oi!','Vem cá!','Preciso de ajuda','Vamos construir juntos?','Ficou ótimo!','Obrigado!','Já vou!','Até mais!'];
 const MAXIMO=6;
 let sala=null,clienteSB=null;
-const limpo=t=>String(t||'').replace(/[^\p{L}\p{N} ]/gu,'').trim().slice(0,12);
+// apelidos só de lista: ninguém digita texto que os outros vão ler
+const AP_A=['Jangada','Caju','Coqueiro','Falésia','Iguana','Tatu','Gaivota','Duna','Concha','Farol'],AP_B=['Azul','Verde','Feliz','Veloz','Gentil','Valente','Brilhante','Forte'];
+const limpo=t=>{const [a,b,...r]=String(t||'').split(' ');return !r.length&&AP_A.includes(a)&&AP_B.includes(b)?a+' '+b:'';};
 const novoCodigo=()=>Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.random()*31|0]).join('');
 const manda=m=>sala?.canal.send({type:'broadcast',event:'m',payload:{...m,id:sala.id}});
 const obrasValidas=l=>(Array.isArray(l)?l:[]).filter(o=>OBRAS[o?.t]&&Number.isInteger(o.i)&&Number.isInteger(o.k)&&o.i>=0&&o.i<6&&o.k>=0&&o.k<6).slice(0,36).map(o=>({t:o.t,i:o.i,k:o.k}));
@@ -1129,9 +1288,12 @@ const moveisValidos=l=>(Array.isArray(l)?l:[]).filter(m=>MOVEIS[m?.k]&&[m.x,m.y,
 const blocoValido=(i,v)=>Number.isInteger(i)&&i>=0&&i<mundo.length&&(v===0||!!B[v]);
 const marcaObras=()=>JSON.stringify([X.obras,X.moveis]);
 function painelSala(){
-  if(sala)return mostrar(`<h2>Sala ${sala.cod}</h2><p>Jogadores: ${[esc(sala.apelido)+' (você)',...[...sala.outros.values()].map(o=>esc(o.n))].join(', ')}<br>${sala.dono?'Passe o código para os colegas e deixe o jogo aberto.':'Você está no mapa de quem criou a sala.'}</p>`,[['Falar',falar],['Sair da sala',()=>{fechar();sairSala();}],['Fechar',fechar]]),void caixa.classList.add('longo');
-  mostrar(`<h2>Jogar juntos</h2><p>Até ${MAXIMO} jogadores no mesmo mapa. Use só um apelido, sem nome completo.</p><input id="apelido" maxlength="12" placeholder="Seu apelido" value="${esc(limpo(nome))}"><input id="codsala" maxlength="5" placeholder="Código da sala (para entrar)" autocapitalize="characters">`,[]);
-  const ap=()=>limpo(document.getElementById('apelido').value);
+  if(sala)return mostrar(`<h2>Sala ${sala.cod}</h2><p>Jogadores: ${[esc(sala.apelido)+' (você)',...[...sala.outros.values()].map(o=>esc(o.n))].join(', ')}<br>${sala.dono?'Passe o código para os colegas e deixe o jogo aberto.':'Você está no mapa de quem criou a sala.'}</p>`,[['Falar',falar],
+    ...(sala.dono?[...sala.outros].map(([id,o])=>[`Tirar ${o.n} da sala`,()=>{manda({t:'fora',para:id});sala.banidos.add(id);tirarJogador(id);painelSala();}]):[]),
+    ['Sair da sala',()=>{fechar();sairSala();}],['Fechar',fechar]]),void caixa.classList.add('longo');
+  const sorteia=l=>l[Math.random()*l.length|0],lista=(id,l)=>{const v=sorteia(l);return `<select id="${id}">${l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`;};
+  mostrar(`<h2>Jogar juntos</h2><p>Até ${MAXIMO} jogadores no mesmo mapa. Jogue só com quem você conhece e não passe o código a estranhos.</p><p>Seu apelido: ${lista('ap1',AP_A)} ${lista('ap2',AP_B)}</p><input id="codsala" maxlength="5" placeholder="Código da sala (para entrar)" autocapitalize="characters">`,[]);
+  const ap=()=>limpo(document.getElementById('ap1').value+' '+document.getElementById('ap2').value);
   botao('Entrar na sala',()=>{const c=document.getElementById('codsala').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!ap())return aviso('Escreva um apelido.');if(c.length!==5)return aviso('O código tem 5 letras ou números.');abrirSala(c,false,ap());});
   botao('Criar uma sala no meu mapa',()=>{if(!ap())return aviso('Escreva um apelido.');abrirSala(novoCodigo(),true,ap());});
   botao('Fechar',fechar);caixa.classList.add('longo');
@@ -1146,7 +1308,7 @@ function faixa_(){
 async function abrirSala(cod,dono,apelido){
   if(visita)sairVisita();
   mostrar('<h2>Conectando…</h2>',[['Cancelar',()=>{sairSala();fechar();}]]);
-  const s=sala={cod,dono,apelido,id:Math.random().toString(36).slice(2,10),outros:new Map(),fila:[],t:0,parado:0,ult:'',obras:'',pronto:false,remoto:false,modo:criativo};
+  const s=sala={cod,dono,apelido,banidos:new Set(),id:Math.random().toString(36).slice(2,10),outros:new Map(),fila:[],t:0,parado:0,ult:'',obras:'',pronto:false,remoto:false,modo:criativo};
   try{
     if(!clienteSB){const {createClient}=await import(SB_LIB);clienteSB=createClient(SB_URL,SB_CHAVE,{auth:{persistSession:false}});}
     if(sala!==s)return;
@@ -1216,6 +1378,8 @@ function aplicarObras(o,m){
 }
 function receber(m){
   const s=sala;
+  if(s.banidos.has(m.id))return;
+  if(m.t==='fora'){if(m.para===s.id&&m.id===s.donoId){sairSala();mostrar('<h2>Você saiu da sala</h2><p>Quem criou a sala tirou você dela.</p>',[['Fechar',fechar]]);}return;}
   if(m.t==='tchau'){const o=s.outros.get(m.id);if(!s.dono&&m.id===s.donoId){sairSala();return mostrar('<h2>Sala encerrada</h2><p>Quem criou a sala saiu. Você voltou ao seu mapa.</p>',[['Fechar',fechar]]);}
     if(o){aviso(`${o.n} saiu.`);tirarJogador(m.id);}return;}
   if(m.t==='estado'){if(!s.dono&&m.para===s.id&&!s.pronto){s.donoId=m.id;entrarNoMapa(m);if(sala===s){const o=jogador(m);if(o)o.pos=(Array.isArray(m.pos)?m.pos:[]).slice(0,3).map(Number);}}return;}
@@ -1471,7 +1635,7 @@ function projetos(){
 
 /* ---------- guardar e carregar o progresso ---------- */
 function codigo(){
-  salvar();const txt=btoa(unescape(encodeURIComponent(localStorage.getItem(chaveModo())||'')));
+  salvar();const txt=btoa(unescape(encodeURIComponent(JSON.stringify({...JSON.parse(localStorage.getItem(chaveModo())||'{}'),trilha:lerTrilha()}))));
   mostrar('<h2>Guardar progresso</h2><p>Copie o código e guarde. Para continuar em outro aparelho, cole aqui e toque em Carregar.</p><textarea id="cod" rows="5"></textarea>',[['Copiar o meu código',()=>{
     const a=document.getElementById('cod');a.value=txt;a.select();(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).catch(()=>document.execCommand('copy'));aviso('Código copiado');
   }],['Carregar o código colado',()=>{
@@ -1479,7 +1643,8 @@ function codigo(){
       if(visita||sala)return aviso('Saia da sala ou da visita antes de carregar um código.');
       const j=decodeURIComponent(escape(atob(document.getElementById('cod').value.trim()))),d=JSON.parse(j);
       if(!d.p||!d.inv||!d.X)throw 0;
-      localStorage.setItem(chaveModo(),j);abrirSalvo();reiniciar();atualizarPedacos(999);fechar();aviso('Progresso carregado!');
+      if(d.trilha&&d.trilha.q){const q={};for(const [k,v] of Object.entries(d.trilha.q))if(/^(por|mat|cie|his|geo)[01]-\d$/.test(k)&&Array.isArray(v))q[k]=v.slice(0,3).map(Number);gravarTrilha({nivel:d.trilha.nivel?1:0,q});}
+      delete d.trilha;const meu=nome;d.nome=meu;localStorage.setItem(chaveModo(),JSON.stringify(d));abrirSalvo();reiniciar();atualizarPedacos(999);fechar();aviso('Progresso carregado!');
     }catch{aviso('Código inválido.');}
   }],['Voltar',ajustes]]);
   caixa.classList.add('longo');
@@ -1609,6 +1774,7 @@ base.addEventListener('pointermove',e=>{if(e.pointerId===dedoAndar)mover(e);});
 for(const ev of ['pointerup','pointercancel','lostpointercapture']) base.addEventListener(ev,soltar);
 segurar(document.getElementById('bp'),'j');
 document.getElementById('bm').onclick=mochila;
+document.getElementById('est').onclick=()=>estudar();
 document.getElementById('aj').onclick=ajustes;
 document.getElementById('of').onclick=oficina;
 segurar(document.getElementById('desce'),'c');
@@ -1741,16 +1907,32 @@ const ceu=await carregar(31);
   ceuMesh.renderOrder=-1;cena.add(ceuMesh);cena.background=new THREE.Color('#bfe4f7');}
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();await sprite(38,FEIRA[0],4,FEIRA[1],2.2);await montarObras();await montarMoveis();barra();missao();
 requestAnimationFrame(laco);
-function inicio(){
-  mostrar(figura(41)+`<p>Explore Beberibe, colete, fabrique, construa e conquiste ${TOTAL} medalhas. <small>(versão 23)</small></p><input id="nome" maxlength="30" placeholder="Seu nome" value="${esc(nome)}">`,[]);
-  const lerNome=()=>{nome=document.getElementById('nome').value.trim();};
-  for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{lerNome();escolher(k);});
-  botao(criativo?'Modo: criativo (tocar para mudar)':'Modo: aventura (tocar para mudar)',()=>{lerNome();trocarModo(!criativo);inicio();});
-  botao('Como jogar',()=>{lerNome();mostrar('<h2>Como jogar</h2><p><b>Celular:</b> setas para cima e para baixo andam, para os lados giram. Arraste para olhar, toque coloca, segure quebra.<br><br><b>Computador:</b> clique para olhar com o mouse. W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco, <br><b>C</b> cava, <b>V</b> coloca, <b>B</b> abre a mochila, <b>N</b> faz a ação, <b>M</b> abre o mapa. As setas andam e giram. Shift desce no criativo.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>',[['Voltar',inicio]]);});
+const TEXTO_AJUDA='<p><b>Comece por aqui:</b> toque em <b>Estudar</b> para responder perguntas por disciplina, ou em <b>Missões</b> para explorar Beberibe. Em <b>Meu relatório</b> você envia o que fez ao professor. Cada aluno tem o seu nome e o seu progresso neste aparelho.</p><p><b>Celular:</b> setas para cima e para baixo andam, para os lados giram. Arraste para olhar, toque coloca, segure quebra.<br><br><b>Computador:</b> clique para olhar com o mouse. W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco, <br><b>C</b> cava, <b>V</b> coloca, <b>B</b> abre a mochila, <b>N</b> faz a ação, <b>M</b> abre o mapa. As setas andam e giram. Shift desce no criativo.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>';
+function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',voltar||fechar]]);caixa.classList.add('longo');}
+function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;reiniciar();atualizarPedacos(999);}
+let novato=false;
+function quem(){
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 24)</small></p>`,[]);
+  for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);inicio(q);});
+  botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
+}
+function inicio(q){
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 24)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
+  const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
+  const entrar=()=>{
+    if(q)return q;
+    const n=lerNome(),id=perfis.length?Math.random().toString(36).slice(2,8):'';
+    const novo_={id,n};perfis.push(novo_);gravarPerfis();novato=true;usarPerfil(id,n);return novo_;
+  };
+  for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{entrar();escolher(k);if(novato){novato=false;ajuda();}});
+  botao('Estudar por disciplina',()=>{const e=entrar();if(novato){novato=false;escolher('ig');}estudar();});
+  botao(criativo?'Modo: criativo (tocar para mudar)':'Modo: aventura (tocar para mudar)',()=>{trocarModo(!criativo);inicio(q);});
+  botao('Como jogar',()=>ajuda(()=>inicio(q)));
+  if(perfis.length)botao(q?'Não sou eu':'Voltar',quem);
 }
 document.body.classList.toggle('criativo',criativo);
-inicio();
-window.__jogo={painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,relatorio,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
+if(perfis.length)quem();else inicio();
+window.__jogo={estudar,rodada,relatorioAluno,textoRelatorio,quem,get perfis(){return perfis},painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
 </body>
 </html>
