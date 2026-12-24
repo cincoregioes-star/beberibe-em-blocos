@@ -31,11 +31,16 @@ button.arte{border:0;background:transparent}
 #caixa button{display:block;width:100%;padding:12px;margin-top:8px}
 #menu{right:8px;top:54px;display:flex;flex-direction:column;gap:6px}
 #menu button{width:52px;height:52px}
-#missao{max-width:56vw;font-size:11.5px;line-height:1.4}
+#missao{display:none;max-width:56vw;font-size:11.5px;line-height:1.4}
 #missao img{height:22px;vertical-align:middle}
 #som{right:8px;top:172px;padding:6px 8px;font-size:11px;max-width:70px}
 #aviso{width:max-content;max-width:86vw;text-align:center;display:none;left:50%;top:38%;transform:translateX(-50%);background:#f7e3bd;border:2px solid #5a3a1a;border-radius:20px;padding:8px 16px;font-weight:700;}
-#pa{right:14px;bottom:218px;width:72px;pointer-events:none;transform-origin:90% 90%;z-index:1}
+#pino{position:absolute;left:50px;top:50px;width:56px;height:56px;border-radius:50%;background:#fff9;border:2px solid #5a3a1a;pointer-events:none}
+#dpad{touch-action:none}
+#aviso{pointer-events:none}
+body.toque #mira{display:none}
+#acoes{grid-template-columns:64px}
+#pa{right:-6px;bottom:150px;width:110px;pointer-events:none;transform-origin:90% 90%;z-index:1}
 #pa.bate{animation:bate .22s}
 @keyframes bate{50%{transform:rotate(-55deg)}}
 #dpad{background-size:100% 100%}
@@ -61,15 +66,12 @@ button.arte{border:0;background:transparent}
 <button class="ui" id="som"></button>
 <img class="ui" id="pa" alt="">
 <div class="ui" id="dpad">
-  <button data-k="f" style="left:52px;top:0">▲</button>
-  <button data-k="l" style="left:0;top:52px">◀</button>
-  <button data-k="r" style="left:104px;top:52px">▶</button>
-  <button data-k="b" style="left:52px;top:104px">▼</button>
+  <div id="pino"></div>
+  
+  
+  
 </div>
 <div class="ui" id="acoes">
-  <button id="bq" data-img="46">Quebrar</button>
-  <button id="bc" data-img="47">Colocar</button>
-  <span></span>
   <button id="bp" data-img="45">Pular</button>
 </div>
 <div class="ui" id="barra"></div>
@@ -178,6 +180,8 @@ const sol=new THREE.DirectionalLight('#fff2d0',1.1);sol.position.set(20,40,25);c
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();render.setSize(innerWidth,innerHeight)});
 
 const cubo=new THREE.BoxGeometry(1,1,1);
+const contorno=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01,1.01,1.01)),new THREE.LineBasicMaterial({color:'#111111'}));
+cena.add(contorno);
 let malhas=[];
 const vazio=(x,y,z,v)=>{
   if(!dentro(x,y,z)) return y>=H;
@@ -277,7 +281,7 @@ function escolher(k){
     if(n===k) b.s.position.set(p.x+.6,p.y,p.z-4);
     else b.s.position.set(g.x,chaoEm(g.x,g.z),g.z);
   }
-  fechar();if(k==='sheldon')setTimeout(()=>tocar('latido'),500);aviso(`${GUIAS[k].nome} vai com você!`);
+  fechar();setTimeout(()=>aviso('Toque no caderno para ver as missões',4000),2200);if(k==='sheldon')setTimeout(()=>tocar('latido'),500);aviso(`${GUIAS[k].nome} vai com você!`);
 }
 function guias(t){
   for(const [k,g] of Object.entries(GUIAS)){
@@ -312,8 +316,9 @@ function abrirSalvo(){
 }
 function mudar(x,y,z,v){por(x,y,z,v);edicoes[idx(x,y,z)]=v;redesenhar();barra();missao();salvar();}
 
-function alvo(){
+function alvo(tela){
   const d=new THREE.Vector3();cam.getWorldDirection(d);
+  if(tela) d.set(tela.x/innerWidth*2-1,1-tela.y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();
   let ant=null;
   for(let t=0;t<6;t+=.04){
     const c=[Math.floor(cam.position.x+d.x*t),Math.floor(cam.position.y+d.y*t),Math.floor(cam.position.z+d.z*t)];
@@ -323,9 +328,9 @@ function alvo(){
   }
   return null;
 }
-function quebrar(){
+function quebrar(onde){
   const pa=document.getElementById('pa');pa.classList.remove('bate');void pa.offsetWidth;pa.classList.add('bate');
-  const a=alvo();if(!a||a.c[1]===0)return;
+  const a=alvo(onde);if(!a||a.c[1]===0)return;
   tocar('quebrar');const g=SOLTA[a.v]||a.v;inv[g]=(inv[g]||0)+1;
   mudar(...a.c,0);conferir();
 }
@@ -336,8 +341,8 @@ function bate(x,y,z){
       if(solido(i,j,k))return true;
   return false;
 }
-function colocar(){
-  const a=alvo();if(!a||!a.ant||!(inv[sel]>0))return;
+function colocar(onde){
+  const a=alvo(onde);if(!a||!a.ant||!(inv[sel]>0))return;
   const [x,y,z]=a.ant;if(!dentro(x,y,z)||y>=H-1)return;
   if(x+1>p.x-.3&&x<p.x+.3&&y+1>p.y&&y<p.y+1.7&&z+1>p.z-.3&&z<p.z+.3)return;
   tocar('colocar');inv[sel]--;mudar(x,y,z,sel);
@@ -366,7 +371,7 @@ const painel=document.getElementById('painel'),caixa=document.getElementById('ca
 function mostrar(html,botoes){
   caixa.innerHTML=html;
   for(const [rot,fn] of botoes){const b=document.createElement('button');b.textContent=rot;b.onclick=fn;caixa.appendChild(b);}
-  painel.style.display='flex';
+  document.exitPointerLock?.();largar();soltar();painel.style.display='flex';
 }
 const fechar=()=>painel.style.display='none';
 const figura=n=>`<img src="${ARTE[n]}" alt="">`;
@@ -412,7 +417,7 @@ function rotuloSom(){document.getElementById('som').textContent=mudo?'Som deslig
 function sonsDoPasso(dt){
   const agua=ler(Math.floor(p.x),Math.floor(p.y+.4),Math.floor(p.z))===7;
   if(agua&&!molhado)tocar('agua');molhado=agua;
-  const andando=tecla.f||tecla.b||tecla.l||tecla.r;
+  const andando=tecla.f||tecla.b||tecla.l||tecla.r||eixo.x||eixo.y;
   if(andando&&p.chao&&!agua&&(passoEm-=dt)<=0){passoEm=.36;tocar('passo',.45);}
 }
 document.addEventListener('click',e=>{if(e.target.closest('button')){ligarSom();tocar('clique',.4);}},true);
@@ -432,34 +437,82 @@ function segurar(el,k){
   el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);tecla[k]=true});
   for(const ev of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(ev,()=>tecla[k]=false);
 }
-document.querySelectorAll('#dpad button').forEach(b=>segurar(b,b.dataset.k));
+/* alavanca analógica */
+const eixo={x:0,y:0};
+const base=document.getElementById('dpad'),pino=document.getElementById('pino');
+let dedoAndar=null;
+function mover(e){
+  const r=base.getBoundingClientRect(),m=r.width/2;
+  let x=(e.clientX-r.left-m)/(m*.7),y=(e.clientY-r.top-m)/(m*.7);
+  const n=Math.hypot(x,y);if(n>1){x/=n;y/=n;}
+  eixo.x=n<.18?0:x;eixo.y=n<.18?0:y;
+  pino.style.transform=`translate(${x*m*.55}px,${y*m*.55}px)`;
+}
+const soltar=()=>{dedoAndar=null;eixo.x=eixo.y=0;pino.style.transform='';};
+base.addEventListener('pointerdown',e=>{e.preventDefault();dedoAndar=e.pointerId;base.setPointerCapture(e.pointerId);mover(e);});
+base.addEventListener('pointermove',e=>{if(e.pointerId===dedoAndar)mover(e);});
+for(const ev of ['pointerup','pointercancel','lostpointercapture']) base.addEventListener(ev,soltar);
 segurar(document.getElementById('bp'),'j');
-document.getElementById('bq').onclick=quebrar;
-document.getElementById('bc').onclick=colocar;
 document.getElementById('bm').onclick=mochila;
 document.getElementById('som').onclick=alternarSom;rotuloSom();
-document.getElementById('bd').onclick=()=>{const m=document.getElementById('missao');m.style.display=m.style.display==='none'?'block':'none';};
+document.getElementById('bd').onclick=()=>{const m=document.getElementById('missao');m.style.display=m.style.display==='block'?'none':'block';};
 document.getElementById('reset').onclick=()=>mostrar('<p>Apagar tudo o que foi construído e coletado?</p>',
   [['Sim, recomeçar',()=>{novo();gerar();redesenhar();barra();missao();salvar();fechar()}],['Não',fechar]]);
 
+/* toque: arrastar olha, tocar coloca, segurar quebra. mouse: olhar livre */
 let toque=null;
 const tela=render.domElement;
-tela.addEventListener('pointerdown',e=>{toque={id:e.pointerId,x:e.clientX,y:e.clientY};tela.setPointerCapture(e.pointerId)});
+const girar=(dx,dy,k)=>{p.giro-=dx*k;p.incl=Math.max(-1.5,Math.min(1.5,p.incl-dy*k));};
+const preso=()=>document.pointerLockElement===tela;
+function largar(){if(toque){clearTimeout(toque.t);clearInterval(toque.r);toque=null;}}
+tela.addEventListener('contextmenu',e=>e.preventDefault());
+tela.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'){
+    if(!preso()){
+      try{const r=tela.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch{}
+    }else{e.button===2?colocar():quebrar();return;}
+  }else document.body.classList.add('toque');
+  largar();
+  const d={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,ini:performance.now(),andou:false,quebrou:false,mouse:e.pointerType==='mouse'};
+  if(!d.mouse)d.t=setTimeout(()=>{if(!d.andou){d.quebrou=true;quebrar(d);d.r=setInterval(()=>quebrar(d),400);}},320);
+  toque=d;tela.setPointerCapture?.(e.pointerId);
+});
 tela.addEventListener('pointermove',e=>{
-  if(!toque||toque.id!==e.pointerId)return;
-  p.giro-=(e.clientX-toque.x)*.006;
-  p.incl=Math.max(-1.5,Math.min(1.5,p.incl-(e.clientY-toque.y)*.006));
+  if(preso()||!toque||toque.id!==e.pointerId)return;
+  if(Math.hypot(e.clientX-toque.x0,e.clientY-toque.y0)>12&&!toque.quebrou){toque.andou=true;clearTimeout(toque.t);}
+  girar(e.clientX-toque.x,e.clientY-toque.y,.0055);
   toque.x=e.clientX;toque.y=e.clientY;
 });
-for(const ev of ['pointerup','pointercancel']) tela.addEventListener(ev,()=>toque=null);
+tela.addEventListener('pointerup',e=>{
+  if(!toque||toque.id!==e.pointerId)return;
+  if(!toque.mouse&&!toque.andou&&!toque.quebrou&&performance.now()-toque.ini<320)colocar(toque);
+  if(toque.mouse&&!toque.andou&&!preso())e.button===2?colocar(toque):quebrar(toque);
+  largar();
+});
+tela.addEventListener('pointercancel',largar);
+document.addEventListener('mousemove',e=>{if(preso()&&painel.style.display==='none')girar(e.movementX,e.movementY,.0025);});
+addEventListener('keydown',e=>{
+  if(!/^Digit[1-9]$/.test(e.code))return;
+  const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0),id=ids[+e.code[5]-1];
+  if(id){sel=id;barra();salvar();}
+});
+addEventListener('wheel',e=>{
+  if(painel.style.display!=='none')return;
+  const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0);if(!ids.length)return;
+  sel=ids[(ids.indexOf(sel)+(e.deltaY>0?1:-1)+ids.length)%ids.length];barra();
+});
 
 /* ---------- física e laço ---------- */
 function passo(dt){
-  const frente=(tecla.f?1:0)-(tecla.b?1:0),lado=(tecla.r?1:0)-(tecla.l?1:0);
-  const n=Math.hypot(frente,lado)||1,v=4.5*dt/n;
+  const frente=(tecla.f?1:0)-(tecla.b?1:0)-eixo.y,lado=(tecla.r?1:0)-(tecla.l?1:0)+eixo.x;
+  const n=Math.max(1,Math.hypot(frente,lado)),v=4.3*dt/n;
   const dx=(-Math.sin(p.giro)*frente+Math.cos(p.giro)*lado)*v;
   const dz=(-Math.cos(p.giro)*frente-Math.sin(p.giro)*lado)*v;
   const naAgua=ler(Math.floor(p.x),Math.floor(p.y+.4),Math.floor(p.z))===7;
+  if(p.chao&&(dx||dz)){
+    const ax=dx?Math.sign(dx)*.3:0,az=dz?Math.sign(dz)*.3:0;
+    if((bate(p.x+dx+ax,p.y,p.z)&&!bate(p.x+dx+ax,p.y+1.05,p.z))||(bate(p.x,p.y,p.z+dz+az)&&!bate(p.x,p.y+1.05,p.z+dz+az))){p.vy=7.6;p.chao=false;tocar('pulo',.35);}
+  }
   if(!bate(p.x+dx,p.y,p.z))p.x+=dx;
   if(!bate(p.x,p.y,p.z+dz))p.z+=dz;
   if(tecla.j&&(p.chao||naAgua)){if(p.chao&&!naAgua)tocar('pulo',.6);p.vy=naAgua?4:7.6;}
@@ -473,6 +526,8 @@ function laco(t){
   const dt=Math.min((t-antes)/1000,.05);antes=t;
   if(painel.style.display==='none'){passo(dt);sonsDoPasso(dt);if((relogio+=dt)>3){relogio=0;salvar();}tesouros(dt,t);guias(t);}
   cam.position.set(p.x,p.y+1.55,p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');
+  const a=painel.style.display==='none'?alvo(toque&&!toque.mouse?toque:undefined):null;
+  contorno.visible=!!a;if(a)contorno.position.set(a.c[0]+.5,a.c[1]+.5,a.c[2]+.5);
   render.render(cena,cam);
   requestAnimationFrame(laco);
 }
@@ -495,9 +550,9 @@ const ceu=await carregar(31);
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();escolher(guia);barra();missao();
 requestAnimationFrame(laco);
 mostrar(figura(41)+
-  '<p>Explore as falésias, colete as areias coloridas e monte a garrafinha.</p><p><small>Celular: setas para andar e arraste a tela para olhar.<br>Computador: WASD, espaço, arraste para olhar, Q quebra, E coloca.</small></p>',
+  '<p>Explore as falésias, colete as areias coloridas e monte a garrafinha.</p><p><small>Celular: alavanca anda, arraste para olhar, toque coloca, segure quebra.<br>Computador: clique para olhar com o mouse, WASD anda, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco.</small></p>',
   Object.entries(GUIAS).map(([k,g])=>[`Jogar com ${g.nome}`,()=>escolher(k)]));
-window.__jogo={get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
+window.__jogo={ler,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
 </body>
 </html>
