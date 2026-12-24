@@ -55,6 +55,23 @@ body.toque #mira{display:none}
 .itens{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .itens figure{width:90px;font-size:12px}
 .itens img{width:100%}
+*{-webkit-touch-callout:none}
+img{-webkit-user-drag:none}
+#pa{right:-12px!important;bottom:-10px!important;width:min(36vw,150px)!important;z-index:1}
+#acoes{bottom:150px}
+#caixa h2{font-size:1.2em}
+@media (max-height:520px){
+ #caixa{max-width:560px;padding:22px 88px;max-height:98vh;font-size:12px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 8px}
+ #caixa>img{max-height:20vh}
+ #caixa>h2,#caixa>p,#caixa>.itens{width:100%;margin:4px 0}
+ #caixa button{width:auto;flex:1;min-width:110px;margin-top:4px;font-size:13px}
+ #menu{top:54px;flex-direction:row}
+ #som{top:112px}
+ #acoes{bottom:96px}
+ #dpad{bottom:56px;width:136px;height:136px}
+ #pino{left:42px;top:42px;width:52px;height:52px}
+ #pa{width:120px!important}
+}
 </style>
 </head>
 <body>
@@ -171,13 +188,14 @@ function gerar(){
 const cena=new THREE.Scene();
 cena.background=new THREE.Color('#8fd0f5');
 cena.fog=new THREE.Fog('#bfe4f7',30,70);
-const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,200);
+const visao=()=>Math.max(62,Math.min(95,2*Math.atan(Math.tan(40*Math.PI/180)/(innerWidth/innerHeight))*180/Math.PI));
+const cam=new THREE.PerspectiveCamera(visao(),innerWidth/innerHeight,.1,200);
 const render=new THREE.WebGLRenderer({antialias:false});
 render.setPixelRatio(Math.min(devicePixelRatio,1.5));render.setSize(innerWidth,innerHeight);
 document.body.prepend(render.domElement);
 cena.add(new THREE.HemisphereLight('#ffffff','#8a7a5a',2.2));
 const sol=new THREE.DirectionalLight('#fff2d0',1.1);sol.position.set(20,40,25);cena.add(sol);
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();render.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.fov=visao();cam.updateProjectionMatrix();render.setSize(innerWidth,innerHeight)});
 
 const cubo=new THREE.BoxGeometry(1,1,1);
 const contorno=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.01,1.01,1.01)),new THREE.LineBasicMaterial({color:'#111111'}));
@@ -205,14 +223,14 @@ function redesenhar(){
 }
 
 /* ---------- cenário e tesouros ---------- */
-const chaoEm=(x,z)=>{let y=H-1;while(y>0&&!solido(Math.floor(x),y,Math.floor(z)))y--;return y+1;};
+const chaoEm=(x,z)=>{let y=H-1;const X=Math.floor(x),Z=Math.floor(z);while(y>0&&(!solido(X,y,Z)||ler(X,y,Z)===8||ler(X,y,Z)===9))y--;return y+1;};
 const texturas={};
 async function sprite(n,x,y,z,alt){
   if(!texturas[n]){const im=await carregar(n),t=new THREE.Texture(im);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;texturas[n]=t;}
   const im=texturas[n].image,s=new THREE.Sprite(new THREE.SpriteMaterial({map:texturas[n],alphaTest:.35}));
   s.center.set(.5,0);s.scale.set(alt*im.width/im.height,alt,1);s.position.set(x,y,z);cena.add(s);return s;
 }
-const TESOUROS=[[25,'Coco',8.5,31.5],[26,'Caju',41.5,29.5],[27,'Peixe',20.5,34.5],[28,'Concha',34.5,32.5],[29,'Rede de pesca',14.5,31.5]];
+const TESOUROS=[[25,'Coco',8.5,31.5],[26,'Caju',41.5,29.5],[27,'Peixe',19.5,30.5],[28,'Concha',34.5,32.5],[29,'Rede de pesca',14.5,31.5]];
 const achados=[],nuvens=[];
 async function montarCenario(){
   const chao=(n,x,z,alt)=>sprite(n,x,chaoEm(x,z),z,alt);
@@ -367,7 +385,7 @@ const painel=document.getElementById('painel'),caixa=document.getElementById('ca
 function mostrar(html,botoes){
   caixa.innerHTML=html;
   for(const [rot,fn] of botoes){const b=document.createElement('button');b.textContent=rot;b.onclick=fn;caixa.appendChild(b);}
-  document.exitPointerLock?.();largar();soltar();painel.style.display='flex';
+  document.exitPointerLock?.();Object.keys(tecla).forEach(k=>tecla[k]=false);largar();soltar();painel.style.display='flex';
 }
 const fechar=()=>painel.style.display='none';
 const figura=n=>`<img src="${ARTE[n]}" alt="">`;
@@ -416,7 +434,7 @@ function sonsDoPasso(dt){
   const andando=tecla.f||tecla.b||Math.abs(eixo.y)>=.35;
   if(andando&&p.chao&&!agua&&(passoEm-=dt)<=0){passoEm=.36;tocar('passo',.45);}
 }
-document.addEventListener('click',e=>{if(e.target.closest('button')){ligarSom();tocar('clique',.4);}},true);
+document.addEventListener('click',e=>{const bt=e.target.closest('button');if(bt){bt.blur();ligarSom();tocar('clique',.4);}},true);
 document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.suspend():audio.resume();});
 
 /* ---------- controles ---------- */
@@ -511,10 +529,11 @@ function passo(dt){
     const ax=dx?Math.sign(dx)*.3:0,az=dz?Math.sign(dz)*.3:0;
     if((bate(p.x+dx+ax,p.y,p.z)&&!bate(p.x+dx+ax,p.y+1.05,p.z))||(bate(p.x,p.y,p.z+dz+az)&&!bate(p.x,p.y+1.05,p.z+dz+az))){p.vy=7.6;p.chao=false;tocar('pulo',.35);}
   }
+  if(naAgua&&(dx||dz)&&(bate(p.x+dx*4,p.y,p.z)||bate(p.x,p.y,p.z+dz*4)))p.vy=Math.max(p.vy,8.5);
   if(!bate(p.x+dx,p.y,p.z))p.x+=dx;
   if(!bate(p.x,p.y,p.z+dz))p.z+=dz;
-  if(tecla.j&&(p.chao||naAgua)){if(p.chao&&!naAgua)tocar('pulo',.6);p.vy=naAgua?4:7.6;}
-  p.vy=Math.max(p.vy-(naAgua?8:22)*dt,naAgua?-2:-18);
+  if(tecla.j&&(p.chao||naAgua)){if(p.chao&&!naAgua)tocar('pulo',.6);p.vy=naAgua?Math.max(p.vy,4):7.6;}
+  p.vy=Math.max(p.vy-(naAgua&&p.vy<=0?8:22)*dt,naAgua?-2:-18);
   p.chao=false;
   if(!bate(p.x,p.y+p.vy*dt,p.z))p.y+=p.vy*dt;
   else{if(p.vy<0){p.chao=true;p.y=Math.floor(p.y+p.vy*dt)+1;}p.vy=0;}
@@ -548,7 +567,7 @@ const ceu=await carregar(31);
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();escolher(guia);barra();missao();
 requestAnimationFrame(laco);
 mostrar(figura(41)+
-  '<p>Explore as falésias, colete as areias coloridas e monte a garrafinha.</p><p><small>Celular: setas para cima e para baixo andam, para os lados giram; arraste para olhar, toque coloca, segure quebra.<br>Computador: clique para olhar com o mouse, W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco.</small></p>',
+  '<p>Explore as falésias, colete as areias coloridas e monte a garrafinha. <small>(versão 8)</small></p><p><small>Celular: setas para cima e para baixo andam, para os lados giram; arraste para olhar, toque coloca, segure quebra.<br>Computador: clique para olhar com o mouse, W e S andam, A e D giram, botão esquerdo quebra, direito coloca, 1 a 9 escolhe o bloco.</small></p>',
   Object.entries(GUIAS).map(([k,g])=>[`Jogar como ${g.nome}`,()=>escolher(k)]));
 window.__jogo={ler,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 </script>
