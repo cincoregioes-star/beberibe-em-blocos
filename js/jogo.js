@@ -415,9 +415,9 @@ const medalhas=()=>[feito,feito2,casaFeita,...LUGARES.map(l=>visitados.includes(
 const embaralhar=l=>{const a=[...l];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
 // k = nome da missão no arquivo de conteúdo; sem k, a resposta não entra no relatório por tema
 function quiz(titulo,texto,op,dica,ganhou,k){
-  const errado=()=>{erros++;if(k)registrar(idMissao(k),false);salvar();tocar('erro');mostrar(`<p>Ainda não. ${dica}</p>`,[['Tentar de novo',()=>quiz(titulo,texto,op,dica,ganhou,k)],['Depois',fechar]]);};
-  const certo=()=>{acertos++;if(k)registrar(idMissao(k),true);tocar('acerto');setTimeout(()=>tocar('medalha'),700);ganhou();salvar();barra();missao();};
-  const lista=embaralhar(op.map((t,i)=>[t,i?errado:certo]));
+  const errado=i=>{erros++;if(k)registrar(idMissao(k),false,i);salvar();tocar('erro');mostrar(`<p>Ainda não. ${dica}</p>`,[['Tentar de novo',()=>quiz(titulo,texto,op,dica,ganhou,k)],['Depois',fechar]]);};
+  const certo=()=>{acertos++;if(k)registrar(idMissao(k),true,0);tocar('acerto');setTimeout(()=>tocar('medalha'),700);ganhou();salvar();barra();missao();};
+  const lista=embaralhar(op.map((t,i)=>[t,()=>i?errado(i):certo()]));
   mostrar(figura(GUIAS[parceiro()].parado)+`<h2>${titulo}</h2><p>${texto}</p>`,lista);
 }
 function premio(titulo,texto){
@@ -511,10 +511,10 @@ function ajustes(){
   botao('Recomeçar este modo',()=>mostrar('<p>Apagar o que foi construído e conquistado neste modo?</p>',[['Sim, recomeçar',()=>{novo();reiniciar();fechar();}],['Não',fechar]]));
   botao('Jogar juntos (sala)',painelSala);
   botao('Guardar ou carregar progresso',codigo);
-  botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());
+  botao('Código da escola',()=>painelCodigo(ajustes));botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());
   botao('Trocar de aluno',()=>{if(sala)sairSala();if(visita)sairVisita();salvar();quem();});
   botao('Apagar o meu perfil',()=>mostrar(`<p>Apagar todo o progresso de <b>${esc(nome)}</b> neste aparelho?</p>`,[['Sim, apagar',()=>{if(sala)sairSala();if(visita)sairVisita();
-    try{for(const k of [chaveTrilha(),CHAVE+(perfil?':'+perfil:''),CHAVE+(perfil?':'+perfil:'')+'c'])localStorage.removeItem(k);}catch{}
+    try{for(const k of [chaveTrilha(),chaveFila(perfil),CHAVE+(perfil?':'+perfil:''),CHAVE+(perfil?':'+perfil:'')+'c'])localStorage.removeItem(k);}catch{}
     perfis=perfis.filter(q=>q.id!==perfil);gravarPerfis();if(perfis.length)quem();else{perfil='';abrirSalvo();nome='';reiniciar();inicio();}}],['Não',fechar]]));
   if(sala){}else if(visita)botao('Voltar ao meu mapa',()=>{fechar();sairVisita();});else botao('Visitar o mapa de um colega',painelVisita);
   botao('Voltar ao jogo',fechar);
@@ -989,10 +989,59 @@ const chaveTrilha=()=>CHAVE+'trilha:'+perfil;
 function lerTrilha(){try{const t=JSON.parse(localStorage.getItem(chaveTrilha()));if(t&&t.q)return t;}catch{}return {q:{}};}
 const gravarTrilha=t=>{try{localStorage.setItem(chaveTrilha(),JSON.stringify(t));}catch{}};
 // q['a6-mat-07'] = [vezes respondida, acertou de primeira (0/1), já acertou (0/1)]
-function registrar(id,ok){
+// op = posição da opção no arquivo de conteúdo (0 é a certa); vai para a fila de envio ao professor
+function registrar(id,ok,op=null){
+  enfileirar({id:novoId(),q:id,c:ok,o:op,t:new Date().toISOString()});
   const t=lerTrilha(),e=t.q[id]||[0,ok?1:0,0],nova=ok&&!e[2];
   e[0]++;if(ok)e[2]=1;t.q[id]=e;gravarTrilha(t);return nova;
 }
+/* ---------- envio das respostas ao professor ---------- */
+// perfis[i].cod = código dado pela escola; .foco = temas pedidos pelo professor; .codRuim = código recusado
+const chaveFila=id=>CHAVE+'fila:'+id;
+const novoId=()=>{const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;return [...b].map((v,i)=>([4,6,8,10].includes(i)?'-':'')+v.toString(16).padStart(2,'0')).join('');};
+const lerFila=id=>{try{const f=JSON.parse(localStorage.getItem(chaveFila(id)));if(Array.isArray(f))return f;}catch{}return [];};
+const gravarFila=(id,f)=>{try{localStorage.setItem(chaveFila(id),JSON.stringify(f.slice(-2000)));}catch{}};
+const euMesmo=()=>perfis.find(q=>q.id===perfil);
+let esperaEnvio=0,enviando=false;
+function enfileirar(r){gravarFila(perfil,[...lerFila(perfil),r]);clearTimeout(esperaEnvio);esperaEnvio=setTimeout(enviarTudo,3000);}
+// manda a fila de todos os alunos do aparelho; sem internet, fica guardada para a próxima vez
+async function enviarTudo(){
+  if(enviando||!window.NUVEM)return;enviando=true;
+  try{
+    for(const q of [...perfis])while(q.cod&&!q.codRuim){
+      const cod=q.cod,lote=lerFila(q.id).slice(0,100);if(!lote.length)break;
+      const r=await NUVEM.chamar('bb_enviar',{codigo:cod,respostas:lote});
+      if(q.cod!==cod)break;
+      if(!r.ok){q.codRuim=true;gravarPerfis();if(q.id===perfil)aviso('O seu código da escola não vale mais. Peça outro ao professor.',6000);break;}
+      const foram=new Set(lote.map(x=>x.id));gravarFila(q.id,lerFila(q.id).filter(x=>!foram.has(x.id)));
+      q.foco=r.foco;gravarPerfis();
+    }
+  }catch{}
+  enviando=false;
+}
+async function ligarCodigo(q,txt){
+  const cod=txt.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  try{
+    const r=cod.length===8?await NUVEM.chamar('bb_aluno',{codigo:cod}):{ok:false};
+    if(!r.ok)return 'Código não encontrado. Confira as 8 letras e números com o professor.';
+    q.cod=cod;q.foco=r.foco;delete q.codRuim;gravarPerfis();enviarTudo();return '';
+  }catch{return 'Sem internet agora. Tente de novo mais tarde.';}
+}
+// ao abrir, busca a tarefa mais recente do professor
+async function atualizarFoco(q){
+  if(!q?.cod||q.codRuim)return;
+  try{const r=await NUVEM.chamar('bb_aluno',{codigo:q.cod});if(r.ok)q.foco=r.foco;else q.codRuim=true;gravarPerfis();}catch{}
+}
+function painelCodigo(volta){
+  const q=euMesmo();if(!q)return;
+  const falta=lerFila(q.id).length;
+  mostrar(`<h2>Código da escola</h2><p>${q.codRuim?'O código antigo não vale mais. Peça outro ao professor.':q.cod?`Este jogo está ligado ao código <b>${q.cod.slice(0,4)}-${q.cod.slice(4)}</b>.<br>${falta?`${falta} resposta(s) esperando internet para seguir.`:'As respostas já foram enviadas.'}`:'Digite o código que o professor entregou a você.'}</p><p><small>O professor vê as suas respostas para saber em que ajudar. O jogo envia só o código e as respostas, nunca o seu nome.</small></p><input id="codaluno" maxlength="12" placeholder="Ex.: ABCD-2345" autocapitalize="characters" autocomplete="off">`,[]);
+  botao('Salvar código',async()=>{const e=await ligarCodigo(q,document.getElementById('codaluno')?.value||'');aviso(e||'Pronto! O professor vai receber as suas respostas.',5000);if(!e)volta();});
+  if(q.cod&&falta)botao('Enviar agora',async()=>{await enviarTudo();painelCodigo(volta);});
+  if(q.cod)botao('Parar de enviar neste aparelho',()=>{delete q.cod;delete q.foco;delete q.codRuim;gravarPerfis();painelCodigo(volta);});
+  botao('Voltar',volta);caixa.classList.add('longo');
+}
+addEventListener('online',enviarTudo);
 function resumo(t,d){
   const r={resp:0,prim:0,dom:0,total:BANCO[d].length};
   for(const {id} of BANCO[d]){const e=t.q[id];if(e){r.resp++;r.prim+=e[1];r.dom+=e[2];}}
@@ -1008,23 +1057,25 @@ function estudar(){
   if(visita&&!sala)sairVisita();
   const t=lerTrilha();
   mostrar(`<h2>Estudar · ${NOME_ANO}</h2><p>Escolha a disciplina. Cada rodada tem 5 perguntas.</p>`,[]);
+  const foco=euMesmo()?.foco||[],pedidas=Object.keys(DISC).flatMap(d=>BANCO[d].filter(q=>foco.includes(d+':'+q.tema)));
+  if(pedidas.length)botao(`⭐ Tarefa do professor · ${pedidas.filter(q=>t.q[q.id]?.[2]).length}/${pedidas.length}`,()=>rodada('',pedidas,'Tarefa do professor'));
   for(const [d,n] of Object.entries(DISC)){if(!BANCO[d].length)continue;const r=resumo(t,d);botao(`${n} · ${r.dom}/${r.total}${r.dom===r.total?' ★':''}`,()=>rodada(d));}
   botao('Meu relatório',relatorioAluno);botao('Voltar ao jogo',fechar);caixa.classList.add('longo');
 }
-function rodada(d){
+function rodada(d,banco=BANCO[d],titulo=DISC[d]){
   const t=lerTrilha(),ja=q=>t.q[q.id]?.[2]||0;
-  const ordem=embaralhar(BANCO[d]).sort((a,b)=>ja(a)-ja(b)).slice(0,5).sort((a,b)=>a.dif-b.dif);
+  const ordem=embaralhar(banco).sort((a,b)=>ja(a)-ja(b)).slice(0,5).sort((a,b)=>a.dif-b.dif);
   let k=0,certas=0;
   const proxima=()=>{
-    if(k>=ordem.length){mostrar(`<h2>${DISC[d]}</h2><p>Você acertou ${certas} de ${ordem.length}.</p>`,[['Jogar outra rodada',()=>rodada(d)],['Outra disciplina',estudar],['Voltar ao jogo',fechar]]);caixa.classList.add('longo');return;}
+    if(k>=ordem.length){mostrar(`<h2>${titulo}</h2><p>Você acertou ${certas} de ${ordem.length}.</p>`,[['Jogar outra rodada',()=>rodada(d,banco,titulo)],['Outra disciplina',estudar],['Voltar ao jogo',fechar]]);caixa.classList.add('longo');return;}
     const q=ordem[k];
-    const responder=ok=>{
-      const nova=registrar(q.id,ok);
+    const responder=i=>{
+      const ok=!i,nova=registrar(q.id,ok,i);
       if(nova){X.bonus+=VALOR[q.dif];salvar();}
       if(ok)certas++;k++;tocar(ok?'acerto':'erro');
       mostrar(`<h2>${ok?'Certo!'+(nova?` +${VALOR[q.dif]} pontos`:''):'Não foi desta vez'}</h2><p>${ok?'':`A resposta é <b>${q.op[0]}</b>.<br>`}${q.exp}</p>`,[[k<ordem.length?'Próxima':'Ver resultado',proxima]]);caixa.classList.add('longo');
     };
-    mostrar(`<h2>${DISC[d]} ${k+1}/${ordem.length}</h2><p>${q.p}</p>`,embaralhar(q.op.map((o,i)=>[o,()=>responder(!i)])));
+    mostrar(`<h2>${titulo} ${k+1}/${ordem.length}</h2><p>${q.p}</p>`,embaralhar(q.op.map((o,i)=>[o,()=>responder(i)])));
     caixa.classList.add('longo');
   };
   proxima();
@@ -1048,7 +1099,7 @@ function relatorioAluno(){
 }
 
 /* ---------- jogar juntos: sala por código ---------- */
-const SB_URL='https://sromitxjpqfujjfsnfvo.supabase.co',SB_CHAVE='sb_publishable_qNUp0m6sAJshmOFVsB334Q_S6J9jcE8';
+const {url:SB_URL,chave:SB_CHAVE}=window.NUVEM;
 const SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 const FRASES=['Oi!','Vem cá!','Preciso de ajuda','Vamos construir juntos?','Ficou ótimo!','Obrigado!','Já vou!','Até mais!'];
 const MAXIMO=6;
@@ -1776,22 +1827,22 @@ const ceu=await carregar(31);
   ceuMesh.renderOrder=-1;cena.add(ceuMesh);cena.background=new THREE.Color('#bfe4f7');}
 abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montarVida();await sprite(38,FEIRA[0],4,FEIRA[1],2.2);await montarObras();await montarMoveis();barra();missao();
 requestAnimationFrame(laco);
-const TEXTO_AJUDA='<p><b>Comece por aqui:</b> toque em <b>Estudar</b> para responder perguntas por disciplina, ou em <b>Missões</b> para explorar Beberibe. Em <b>Meu relatório</b> você envia o que fez ao professor. Cada aluno tem o seu nome e o seu progresso neste aparelho.</p><p><b>Celular:</b> a alavanca anda para frente, para trás e de lado; puxe o dedo além do topo para correr. Arraste a tela para olhar, toque coloca ou ataca, segure quebra. No criativo, toque duas vezes em pular para voar.<br><br><b>Inimigos:</b> aparecem de noite no modo aventura. Toque ou clique neles para se defender. Em Ajustes dá para desligar.<br><br><b>Computador:</b> clique no jogo para olhar com o mouse (Esc solta).<br><b>W A S D</b> andam, <b>W duas vezes</b> (ou segurar <b>R</b>) corre, <b>Espaço</b> pula, <b>Shift</b> agacha. No criativo, <b>Espaço duas vezes</b> voa.<br><b>Botão esquerdo</b> quebra e ataca (segure), <b>direito</b> coloca, <b>1 a 9</b> ou a rodinha escolhem o bloco.<br><b>E</b> mochila, <b>F</b> ação, <b>M</b> mapa, <b>G</b> construir, <b>T</b> ver de cima. As setas do teclado também andam e giram.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>';
+const TEXTO_AJUDA='<p><b>Comece por aqui:</b> toque em <b>Estudar</b> para responder perguntas por disciplina, ou em <b>Missões</b> para explorar Beberibe. Se a escola deu um código, digite em <b>Ajustes, Código da escola</b>: as respostas vão sozinhas para o professor. Cada aluno tem o seu nome e o seu progresso neste aparelho.</p><p><b>Celular:</b> a alavanca anda para frente, para trás e de lado; puxe o dedo além do topo para correr. Arraste a tela para olhar, toque coloca ou ataca, segure quebra. No criativo, toque duas vezes em pular para voar.<br><br><b>Inimigos:</b> aparecem de noite no modo aventura. Toque ou clique neles para se defender. Em Ajustes dá para desligar.<br><br><b>Computador:</b> clique no jogo para olhar com o mouse (Esc solta).<br><b>W A S D</b> andam, <b>W duas vezes</b> (ou segurar <b>R</b>) corre, <b>Espaço</b> pula, <b>Shift</b> agacha. No criativo, <b>Espaço duas vezes</b> voa.<br><b>Botão esquerdo</b> quebra e ataca (segure), <b>direito</b> coloca, <b>1 a 9</b> ou a rodinha escolhem o bloco.<br><b>E</b> mochila, <b>F</b> ação, <b>M</b> mapa, <b>G</b> construir, <b>T</b> ver de cima. As setas do teclado também andam e giram.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>';
 function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',voltar||fechar]]);caixa.classList.add('longo');}
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 31)</small></p>`,[]);
-  for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);inicio(q);});
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 32)</small></p>`,[]);
+  for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 31)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 32)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
-    const n=lerNome(),id=perfis.length?Math.random().toString(36).slice(2,8):'';
-    const novo_={id,n};perfis.push(novo_);gravarPerfis();novato=true;usarPerfil(id,n);return novo_;
+    const cod=document.getElementById('codnovo')?.value.trim(),n=lerNome(),id=perfis.length?Math.random().toString(36).slice(2,8):'';
+    const novo_={id,n};perfis.push(novo_);gravarPerfis();novato=true;usarPerfil(id,n);if(cod)ligarCodigo(novo_,cod).then(e=>aviso(e?e+' Dá para corrigir em Ajustes.':'Código aceito! O professor vai receber as suas respostas.',7000));return novo_;
   };
   for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{entrar();escolher(k);if(novato){novato=false;ajuda();}});
   botao('Estudar por disciplina',()=>{const e=entrar();if(novato){novato=false;escolher('ig');}estudar();});
@@ -1801,5 +1852,6 @@ function inicio(q){
 }
 document.body.classList.toggle('criativo',criativo);
 if(perfis.length)quem();else inicio();
+enviarTudo();
 window.__jogo={pescar,puxar,quebrar2:quebrar,get pescando(){return pescando},inimigos,atacar,set hora(v){hora=v},get voando(){return voando},estudar,rodada,relatorioAluno,textoRelatorio,quem,get perfis(){return perfis},painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 })().catch(e=>{console.error(e);window.falhaAoAbrir();});
