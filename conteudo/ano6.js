@@ -7,7 +7,7 @@
      é por ele que o relatório sabe o que o aluno errou. Pode corrigir o texto e mudar a ordem.
    - A resposta certa é sempre a primeira. O jogo embaralha na hora.
    - Dificuldade: 1 fácil (5 pontos), 2 média (10 pontos), 3 difícil (15 pontos).
-   - bncc: habilidade principal do tema; a lista deve ser revisada pelos professores. */
+   - bncc: habilidades do tema, a principal primeiro, separadas por vírgula. */
 window.CONTEUDO={
 codigo:'a6',
 ano:'6º ano',
@@ -22,21 +22,21 @@ trilha:{
       ["a6-por-04",2,"Em \"Ela guardou as conchas\", a palavra \"Ela\" é:","um pronome","um substantivo","um adjetivo","um verbo","O pronome fica no lugar do nome de alguém."],
       ["a6-por-05",3,"Em qual frase a palavra \"jantar\" é um substantivo?","O jantar está na mesa.","Vamos jantar cedo.","Quero jantar peixe.","Eles vão jantar fora.","Com o artigo \"o\" na frente, \"jantar\" dá nome à refeição. Nas outras frases, é ação."]
     ]},
-    {tema:"Verbos: tempos e modos",bncc:"EF06LP05",questoes:[
+    {tema:"Verbos: tempos e modos",bncc:"EF06LP05, EF06LP04",questoes:[
       ["a6-por-06",1,"Em \"Amanhã visitaremos a lagoa\", o verbo está no:","futuro","presente","passado","infinitivo","\"Visitaremos\" é uma ação que ainda vai acontecer."],
       ["a6-por-07",1,"Qual frase dá uma ordem ou faz um pedido?","Feche a porteira.","A porteira fechou.","A porteira é azul.","Quem fechou a porteira?","\"Feche\" está no modo imperativo, usado em ordens, pedidos e instruções."],
       ["a6-por-08",2,"Em \"Talvez chova hoje\", o verbo \"chova\" expressa:","dúvida","certeza","ordem","hábito","O modo subjuntivo aparece quando o fato é incerto ou possível."],
       ["a6-por-09",2,"Complete: \"Ontem nós ___ o barco para a areia.\"","puxamos","puxaremos","puxarão","puxem","\"Ontem\" pede o verbo no passado, e \"nós\" pede a forma \"puxamos\"."],
       ["a6-por-10",3,"Em qual frase o verbo indica uma ação que se repetia no passado?","Meu avô pescava todo dia.","Meu avô pescou ontem.","Meu avô pescará cedo.","Meu avô pesca bem.","O pretérito imperfeito (\"pescava\") mostra um costume do passado."]
     ]},
-    {tema:"Concordância e pontuação",bncc:"EF06LP06",questoes:[
+    {tema:"Concordância e pontuação",bncc:"EF06LP06, EF67LP33",questoes:[
       ["a6-por-11",1,"Qual frase está de acordo com a norma-padrão?","Os meninos chegaram cedo.","Os menino chegou cedo.","Os meninos chegou cedo.","Os menino chegaram cedo.","Artigo, substantivo e verbo ficam todos no plural."],
       ["a6-por-12",1,"Qual sinal completa a frase: \"Você já foi à Praia das Fontes__\"","?",".","!",",","A frase faz uma pergunta direta, por isso usa ponto de interrogação."],
       ["a6-por-13",2,"Complete: \"A turma ___ animada para o passeio.\"","está","estão","estavam","estarão","O núcleo do sujeito é \"turma\", que está no singular."],
       ["a6-por-14",2,"Em qual frase a vírgula separa itens de uma lista?","Comprei caju, coco e milho.","Ana, venha cá.","Sim, eu vou.","Fortaleza, 5 de maio.","A vírgula separa os produtos citados em sequência."],
       ["a6-por-15",3,"Qual frase está de acordo com a norma-padrão?","Faz dois anos que ela se mudou.","Fazem dois anos que ela se mudou.","Faz dois ano que ela se mudou.","Fazem dois ano que ela se mudou.","\"Fazer\" indicando tempo passado fica no singular."]
     ]},
-    {tema:"Sentido e formação das palavras",bncc:"EF06LP03",questoes:[
+    {tema:"Sentido e formação das palavras",bncc:"EF06LP03, EF67LP34, EF67LP35, EF67LP38",questoes:[
       ["a6-por-16",1,"Qual palavra tem sentido parecido com \"alegre\"?","contente","triste","cansado","bravo","Palavras de sentido parecido são sinônimos."],
       ["a6-por-17",1,"Qual é o contrário de \"feliz\" formado com um prefixo?","infeliz","felizmente","felicidade","felizardo","O prefixo \"in-\" indica negação."],
       ["a6-por-18",2,"Qual palavra é composta, isto é, formada por duas palavras?","guarda-chuva","chuvoso","chuvisco","chover","\"Guarda-chuva\" junta \"guarda\" e \"chuva\". As outras derivam de \"chuva\"."],
@@ -50,7 +50,7 @@ trilha:{
       ["a6-por-24",2,"Complete: \"Ela quer viajar, ___ não tem dinheiro.\"","mas","mais","más","mal","\"Mas\" indica oposição. \"Mais\" indica quantidade."],
       ["a6-por-25",3,"Em qual frase o uso de \"há\" ou \"a\" está correto?","Moro aqui há dez anos.","Moro aqui a dez anos.","Voltarei daqui há dez dias.","A muitos anos não chove.","\"Há\" indica tempo que já passou. Para o futuro, usa-se \"a\": \"daqui a dez dias\"."]
     ]},
-    {tema:"Leitura e interpretação",bncc:"EF67LP04",questoes:[
+    {tema:"Leitura e interpretação",bncc:"EF67LP04, EF69LP05",questoes:[
       ["a6-por-26",1,"Leia: \"Zeca olhou o céu escuro, recolheu a rede e voltou depressa para a praia.\" Por que Zeca voltou?","Parecia que ia chover.","A rede estava cheia.","Ele estava com fome.","O barco afundou.","O céu escuro é a pista de que o tempo ia mudar."],
       ["a6-por-27",1,"Leia: \"Vende-se jangada em bom estado. Tratar com Dona Lúcia.\" Para que serve esse texto?","Anunciar uma venda","Contar uma história","Ensinar uma receita","Dar uma notícia","É um anúncio: oferece um produto e diz com quem falar."],
       ["a6-por-28",2,"Qual destas frases é uma opinião?","A praia é a mais bonita de todas.","A praia fica no Ceará.","A praia tem falésias.","A praia recebe turistas.","Opinião é um julgamento pessoal. As outras frases podem ser verificadas."],
@@ -66,35 +66,35 @@ trilha:{
       ["a6-mat-04",2,"Quanto é 2 elevado a 5?","32","10","25","16","2 × 2 × 2 × 2 × 2 = 32."],
       ["a6-mat-05",3,"Rita comprou 3 cadernos de R$ 12 e pagou com uma nota de R$ 50. Com o troco, comprou canetas de R$ 2. Quantas canetas comprou, no máximo?","7","14","6","19","3 × 12 = 36; 50 − 36 = 14; 14 ÷ 2 = 7 canetas."]
     ]},
-    {tema:"Múltiplos e divisores",bncc:"EF06MA05",questoes:[
+    {tema:"Múltiplos e divisores",bncc:"EF06MA05, EF06MA06",questoes:[
       ["a6-mat-06",1,"Qual destes números é múltiplo de 5?","35","52","48","21","Múltiplos de 5 terminam em 0 ou 5."],
       ["a6-mat-07",1,"Qual destes números é divisível por 2?","74","37","91","55","Números pares são divisíveis por 2."],
       ["a6-mat-08",2,"Qual destes números é primo?","13","15","21","9","13 só é divisível por 1 e por ele mesmo."],
       ["a6-mat-09",2,"Quais são todos os divisores de 12?","1, 2, 3, 4, 6 e 12","2, 3, 4 e 6","12, 24 e 36","1, 2, 6 e 12","São os números que dividem 12 sem deixar resto."],
       ["a6-mat-10",3,"Um barco sai a cada 6 dias e outro a cada 8 dias. Hoje saíram juntos. Daqui a quantos dias sairão juntos de novo?","24","14","48","12","24 é o menor múltiplo comum de 6 e 8."]
     ]},
-    {tema:"Frações",bncc:"EF06MA07",questoes:[
+    {tema:"Frações",bncc:"EF06MA07, EF06MA09, EF06MA10",questoes:[
       ["a6-mat-11",1,"Uma tapioca foi cortada em 4 partes iguais e Ana comeu 1. Que fração ela comeu?","1/4","1/3","4/1","3/4","Ela comeu 1 das 4 partes iguais."],
       ["a6-mat-12",1,"Qual fração é equivalente a 1/2?","3/6","2/3","1/4","2/6","Multiplicando 1 e 2 por 3, chega-se a 3/6."],
       ["a6-mat-13",2,"Quanto é 1/2 + 1/4?","3/4","2/6","1/8","2/4","Transforme 1/2 em 2/4. Então 2/4 + 1/4 = 3/4."],
       ["a6-mat-14",2,"Quanto é 2/3 de 18?","12","6","9","27","18 ÷ 3 = 6, e 6 × 2 = 12."],
       ["a6-mat-15",3,"Qual destas frações é a maior?","3/4","2/3","5/8","1/2","Em 24 avos: 18/24, 16/24, 15/24 e 12/24. A maior é 3/4."]
     ]},
-    {tema:"Decimais e porcentagem",bncc:"EF06MA13",questoes:[
+    {tema:"Decimais e porcentagem",bncc:"EF06MA13, EF06MA01, EF06MA11",questoes:[
       ["a6-mat-16",1,"Qual é o maior número?","0,7","0,65","0,099","0,5","Compare com três casas: 0,700 é maior que 0,650, 0,500 e 0,099."],
       ["a6-mat-17",1,"Quanto é 50% de 80?","40","50","30","45","50% é a metade: 80 ÷ 2 = 40."],
       ["a6-mat-18",2,"Quanto é 25% de 200?","50","25","75","40","25% é a quarta parte: 200 ÷ 4 = 50."],
       ["a6-mat-19",2,"Um suco custa R$ 3,75 e um bolo, R$ 4,50. Quanto custam os dois?","R$ 8,25","R$ 7,25","R$ 8,75","R$ 7,75","3,75 + 4,50 = 8,25."],
       ["a6-mat-20",3,"Uma camisa de R$ 60 está com 10% de desconto. Qual é o novo preço?","R$ 54","R$ 50","R$ 66","R$ 59","10% de 60 é 6, e 60 − 6 = 54."]
     ]},
-    {tema:"Geometria e medidas",bncc:"EF06MA24",questoes:[
+    {tema:"Geometria e medidas",bncc:"EF06MA24, EF06MA18, EF06MA25",questoes:[
       ["a6-mat-21",1,"Quantos lados tem um hexágono?","6","5","8","7","\"Hexa\" quer dizer seis."],
       ["a6-mat-22",1,"Quantos centímetros há em 2,5 metros?","250","25","2.500","205","1 metro tem 100 centímetros: 2,5 × 100 = 250."],
       ["a6-mat-23",2,"Um terreno retangular mede 10 m por 6 m. Qual é a área?","60 m²","32 m²","16 m²","30 m²","A área é 10 × 6 = 60 metros quadrados."],
       ["a6-mat-24",2,"Um ângulo de 90 graus é chamado de:","reto","agudo","obtuso","raso","Menor que 90° é agudo, maior que 90° é obtuso e 180° é raso."],
       ["a6-mat-25",3,"Um terreno quadrado tem 36 m² de área. Quantos metros de cerca são precisos para dar a volta nele?","24 m","36 m","12 m","18 m","O lado mede 6 m, porque 6 × 6 = 36. A volta é 4 × 6 = 24 m."]
     ]},
-    {tema:"Dados e probabilidade",bncc:"EF06MA30",questoes:[
+    {tema:"Dados e probabilidade",bncc:"EF06MA30, EF06MA32",questoes:[
       ["a6-mat-26",1,"Ao jogar uma moeda comum, qual é a chance de sair cara?","1 em 2","1 em 3","1 em 4","2 em 3","São dois resultados possíveis e um deles é cara."],
       ["a6-mat-27",1,"Votos da turma: praia 12, lagoa 9, museu 5. Quantos alunos votaram?","26","21","25","12","12 + 9 + 5 = 26."],
       ["a6-mat-28",2,"Um saco tem 3 bolas azuis e 7 vermelhas. Qual é a chance de tirar uma azul?","30%","3%","70%","37%","São 3 azuis em 10 bolas: 3/10, ou 30%."],
@@ -103,42 +103,42 @@ trilha:{
     ]},
   ],
   cie:[
-    {tema:"Misturas e separação",bncc:"EF06CI01",questoes:[
+    {tema:"Misturas e separação",bncc:"EF06CI01, EF06CI03",questoes:[
       ["a6-cie-01",1,"Água com areia é uma mistura:","heterogênea","homogênea","pura","gasosa","Dá para ver as duas partes, por isso é heterogênea."],
       ["a6-cie-02",1,"Que objeto separa o pó do café da bebida pronta?","filtro","ímã","colher","termômetro","O filtro deixa o líquido passar e segura o pó."],
       ["a6-cie-03",2,"Qual destas é uma mistura homogênea?","água com sal dissolvido","água com óleo","areia com pedras","arroz com feijão","O sal dissolvido não aparece: a mistura tem um só aspecto."],
       ["a6-cie-04",2,"Como se obtém o sal nas salinas?","evaporando a água do mar","filtrando a água do mar","congelando a água do mar","misturando areia","O sol e o vento evaporam a água, e o sal fica."],
       ["a6-cie-05",3,"Uma mistura tem areia, sal e água. Qual é a ordem certa para separar os três?","filtrar e depois evaporar a água","evaporar a água e depois filtrar","usar ímã e depois peneira","peneirar duas vezes","O filtro segura a areia. Depois, a evaporação separa o sal da água."]
     ]},
-    {tema:"Transformações dos materiais",bncc:"EF06CI02",questoes:[
+    {tema:"Transformações dos materiais",bncc:"EF06CI02, EF06CI04",questoes:[
       ["a6-cie-06",1,"Qual destes fatos é uma transformação química?","a madeira queimar","o gelo derreter","o papel ser rasgado","a água ferver","Na queima surgem novos materiais, como cinza e fumaça."],
       ["a6-cie-07",1,"Qual destes materiais é sintético, criado pelo ser humano?","plástico","madeira","algodão","areia","O plástico é fabricado, em geral, a partir do petróleo."],
       ["a6-cie-08",2,"Um prego deixado na maresia ficou com ferrugem. O que aconteceu?","uma transformação química","uma mudança de estado físico","uma separação de mistura","uma fusão","O ferro reagiu com o oxigênio e a água e formou outro material."],
       ["a6-cie-09",2,"Qual sinal mostra que um bolo no forno passou por transformação química?","não dá para voltar à massa crua","ele mudou de lugar","ele ficou mais quente","ele foi cortado","Formaram-se novas substâncias, com outro cheiro, cor e textura."],
       ["a6-cie-10",3,"Por que só se deve tomar remédio com orientação de um profissional de saúde?","ele pode ter efeitos indesejados","todo remédio é natural","remédio só serve para crianças","remédio não faz efeito","Medicamentos ajudam a tratar doenças, mas podem fazer mal na dose ou no uso errado."]
     ]},
-    {tema:"Células e organização do corpo",bncc:"EF06CI06",questoes:[
+    {tema:"Células e organização do corpo",bncc:"EF06CI06, EF06CI05",questoes:[
       ["a6-cie-11",1,"A menor unidade viva dos seres vivos é:","a célula","o órgão","o tecido","o osso","Todos os seres vivos são formados por uma ou mais células."],
       ["a6-cie-12",1,"Qual órgão bombeia o sangue pelo corpo?","coração","pulmão","estômago","fígado","O coração funciona como uma bomba."],
       ["a6-cie-13",2,"Qual é a ordem certa, do menor para o maior?","célula, tecido, órgão, sistema","tecido, célula, sistema, órgão","órgão, tecido, célula, sistema","sistema, órgão, tecido, célula","Células formam tecidos, que formam órgãos, que formam sistemas."],
       ["a6-cie-14",2,"Que parte existe na célula vegetal e não existe na célula animal?","parede celular","núcleo","membrana","citoplasma","A parede celular fica por fora da membrana e dá firmeza à planta."],
       ["a6-cie-15",3,"Um ser vivo formado por uma única célula, como a ameba, é chamado de:","unicelular","pluricelular","vertebrado","invertebrado","\"Uni\" quer dizer um. Seres com muitas células são pluricelulares."]
     ]},
-    {tema:"Sistema nervoso, visão e movimento",bncc:"EF06CI07",questoes:[
+    {tema:"Sistema nervoso, visão e movimento",bncc:"EF06CI07, EF06CI08, EF06CI09, EF06CI10",questoes:[
       ["a6-cie-16",1,"Qual órgão comanda o corpo e recebe as informações dos sentidos?","cérebro","estômago","rim","pele","O cérebro faz parte do sistema nervoso, que coordena o corpo."],
       ["a6-cie-17",1,"Que sistema sustenta o corpo e protege órgãos como o cérebro?","esquelético","digestório","respiratório","circulatório","O esqueleto é formado pelos ossos."],
       ["a6-cie-18",2,"Para dobrar o braço, trabalham juntos:","músculos, ossos e nervos","pele, unhas e cabelos","pulmões e estômago","só os ossos","O nervo leva o comando, o músculo contrai e puxa o osso."],
       ["a6-cie-19",2,"Quem enxerga mal de longe geralmente usa óculos para corrigir:","miopia","surdez","gripe","anemia","A lente ajusta a imagem para que ela se forme no lugar certo do olho."],
       ["a6-cie-20",3,"Por que beber álcool e dirigir é perigoso?","o álcool deixa a reação mais lenta","o álcool melhora a visão","o álcool aumenta a atenção","o álcool só afeta o estômago","O álcool age no sistema nervoso e prejudica reflexos, visão e decisão."]
     ]},
-    {tema:"Terra, rochas e solo",bncc:"EF06CI11",questoes:[
+    {tema:"Terra, rochas e solo",bncc:"EF06CI11, EF06CI12",questoes:[
       ["a6-cie-21",1,"Qual é a camada mais externa e sólida da Terra?","crosta","manto","núcleo","atmosfera","É na crosta que ficam os continentes e o fundo do mar."],
       ["a6-cie-22",1,"A camada de gases que envolve a Terra é a:","atmosfera","hidrosfera","crosta","biosfera","A hidrosfera é a água, e a crosta é a parte sólida."],
       ["a6-cie-23",2,"Em que tipo de rocha é mais comum encontrar fósseis?","sedimentar","magmática","metamórfica","vulcânica","As camadas de sedimentos cobrem e preservam restos de seres vivos."],
       ["a6-cie-24",2,"As rochas formadas pelo resfriamento do magma são chamadas de:","magmáticas","sedimentares","metamórficas","orgânicas","Também são chamadas de rochas ígneas."],
       ["a6-cie-25",3,"Num paredão com camadas que não foram viradas, a camada mais antiga costuma ser:","a de baixo","a de cima","a do meio","a mais colorida","Os sedimentos se acumulam uns sobre os outros, e os de baixo chegaram primeiro."]
     ]},
-    {tema:"Forma e movimentos da Terra",bncc:"EF06CI14",questoes:[
+    {tema:"Forma e movimentos da Terra",bncc:"EF06CI14, EF06CI13",questoes:[
       ["a6-cie-26",1,"A Terra dá uma volta em torno de si mesma em cerca de:","24 horas","30 dias","365 dias","12 horas","É a rotação, que produz o dia e a noite."],
       ["a6-cie-27",1,"A Terra tem formato parecido com o de:","uma esfera","um prato","um cubo","um cilindro","Ela é quase esférica, um pouco achatada nos polos."],
       ["a6-cie-28",2,"Por que a sombra de um poste muda de lugar durante o dia?","a Terra gira","o poste se move","o Sol dá voltas na Terra","a Lua cobre o Sol","Com a rotação da Terra, vemos o Sol em posições diferentes no céu."],
@@ -147,14 +147,14 @@ trilha:{
     ]},
   ],
   his:[
-    {tema:"Tempo e fontes históricas",bncc:"EF06HI02",questoes:[
+    {tema:"Tempo e fontes históricas",bncc:"EF06HI02, EF06HI01",questoes:[
       ["a6-his-01",1,"Um objeto antigo que ajuda a conhecer o passado é:","uma fonte histórica","uma previsão","uma opinião","uma fantasia","Objetos, documentos, fotos e relatos são fontes históricas."],
       ["a6-his-02",1,"Quantos anos tem um século?","100","10","1.000","50","Uma década tem 10 anos, e um milênio tem 1.000."],
       ["a6-his-03",2,"O ano de 1850 pertence a qual século?","XIX","XVIII","XX","XVII","O século XIX vai de 1801 a 1900."],
       ["a6-his-04",2,"Uma entrevista com a moradora mais velha da vila é uma fonte:","oral","escrita","visual","arqueológica","A informação vem da fala e da memória da pessoa."],
       ["a6-his-05",3,"Dois documentos contam o mesmo fato de formas diferentes. O que o historiador deve fazer?","comparar os dois com outras fontes","escolher o mais bonito","usar só o mais curto","descartar os dois","Cada fonte tem um ponto de vista. Comparar ajuda a entender o que aconteceu."]
     ]},
-    {tema:"Origem e primeiros grupos humanos",bncc:"EF06HI03",questoes:[
+    {tema:"Origem e primeiros grupos humanos",bncc:"EF06HI03, EF06HI04, EF06HI05, EF06HI06",questoes:[
       ["a6-his-06",1,"Segundo os fósseis mais antigos conhecidos, em que continente surgiu a espécie humana?","África","Europa","América","Oceania","Os fósseis humanos mais antigos foram achados na África."],
       ["a6-his-07",1,"Os primeiros grupos humanos conseguiam alimento principalmente:","caçando, pescando e coletando","comprando em feiras","criando gado em fazendas","plantando com máquinas","A agricultura e a criação de animais vieram muito depois."],
       ["a6-his-08",2,"O que o domínio do fogo permitiu aos grupos humanos?","cozinhar e se aquecer","escrever livros","fabricar plástico","usar eletricidade","O fogo também servia para iluminar e afastar animais."],
@@ -175,14 +175,14 @@ trilha:{
       ["a6-his-19",2,"A Mesopotâmia ficava entre os rios:","Tigre e Eufrates","Nilo e Congo","Amazonas e Negro","Tibre e Pó","O nome quer dizer \"terra entre rios\"."],
       ["a6-his-20",3,"O Reino de Cuxe, vizinho do Egito, mostra que na África antiga havia:","reinos organizados e poderosos","apenas desertos vazios","só povos europeus","só pequenas aldeias","Cuxe, na Núbia, teve cidades, comércio, pirâmides e chegou a governar o Egito."]
     ]},
-    {tema:"Grécia e Roma antigas",bncc:"EF06HI10",questoes:[
+    {tema:"Grécia e Roma antigas",bncc:"EF06HI10, EF06HI11, EF06HI12",questoes:[
       ["a6-his-21",1,"As cidades-estado da Grécia Antiga eram chamadas de:","pólis","feudos","aldeias","províncias","Atenas e Esparta eram pólis, cada uma com o seu governo."],
       ["a6-his-22",1,"Qual língua falada em Roma deu origem ao português?","latim","grego","árabe","inglês","O português, o espanhol e o italiano vieram do latim."],
       ["a6-his-23",2,"A palavra \"democracia\" surgiu em Atenas e quer dizer:","governo do povo","governo do rei","governo dos deuses","governo do exército","Em grego, \"demos\" é povo e \"kratos\" é poder."],
       ["a6-his-24",2,"Na República Romana, os plebeus lutaram para:","ter mais direitos","virar faraós","acabar com a escrita","mudar para a América","Eles conseguiram, por exemplo, leis escritas e representantes, os tribunos da plebe."],
       ["a6-his-25",3,"Em Atenas, quem ficava fora das decisões políticas?","mulheres, estrangeiros e escravizados","só os soldados","só os homens ricos","ninguém ficava de fora","Só participavam homens adultos livres, filhos de atenienses."]
     ]},
-    {tema:"Idade Média e trabalho",bncc:"EF06HI16",questoes:[
+    {tema:"Idade Média e trabalho",bncc:"EF06HI16, EF06HI17, EF06HI18, EF06HI19",questoes:[
       ["a6-his-26",1,"No feudalismo, quem trabalhava na terra do senhor em troca de proteção e do uso da terra?","o servo","o rei","o papa","o cavaleiro","O servo devia trabalho e parte da produção ao senhor."],
       ["a6-his-27",1,"Qual instituição teve grande poder na Europa medieval?","a Igreja Católica","a televisão","a fábrica","o partido político","Ela influenciava a religião, a política, a cultura e o ensino."],
       ["a6-his-28",2,"Qual era a principal atividade econômica dos feudos?","agricultura","indústria","turismo","mineração","Os feudos produziam boa parte do alimento de que precisavam."],
@@ -191,7 +191,7 @@ trilha:{
     ]},
   ],
   geo:[
-    {tema:"Paisagem e lugar",bncc:"EF06GE01",questoes:[
+    {tema:"Paisagem e lugar",bncc:"EF06GE01, EF06GE11",questoes:[
       ["a6-geo-01",1,"Qual destes é um elemento natural da paisagem?","o rio","a ponte","a estrada","a igreja","Os outros foram construídos pelas pessoas."],
       ["a6-geo-02",1,"Qual destes é um elemento construído da paisagem?","a torre eólica","a duna","a lagoa","o mangue","A torre foi feita pelo ser humano."],
       ["a6-geo-03",2,"Uma foto antiga mostra uma vila com poucas casas. Hoje há ruas e hotéis no local. O que isso mostra?","a paisagem muda com o tempo","a paisagem é sempre igual","a foto é falsa","a natureza construiu os hotéis","As pessoas transformam o espaço onde vivem."],
@@ -219,14 +219,14 @@ trilha:{
       ["a6-geo-19",2,"Uma área plana e baixa, comum perto de rios e do mar, é uma:","planície","montanha","serra","chapada","Nas planícies, os sedimentos se acumulam."],
       ["a6-geo-20",3,"Por que o cacto consegue viver em lugares secos?","guarda água no caule","tem folhas muito grandes","não precisa de água","cresce dentro de rios","Os espinhos também ajudam, porque perdem menos água que folhas largas."]
     ]},
-    {tema:"Campo, cidade e trabalho",bncc:"EF06GE06",questoes:[
+    {tema:"Campo, cidade e trabalho",bncc:"EF06GE06, EF06GE07, EF06GE10",questoes:[
       ["a6-geo-21",1,"Qual destas atividades é típica do campo?","plantio de mandioca","fábrica de carros","metrô","shopping","A agricultura é uma das principais atividades do espaço rural."],
       ["a6-geo-22",1,"Transformar caju em suco engarrafado numa fábrica é uma atividade da:","indústria","pesca","caça","coleta","A indústria transforma a matéria-prima em produto."],
       ["a6-geo-23",2,"A saída de muitas pessoas do campo para a cidade se chama:","êxodo rural","turismo","colheita","reflorestamento","As pessoas costumam buscar trabalho, estudo e serviços."],
       ["a6-geo-24",2,"A rotação de culturas, trocar o que se planta em cada época, serve para:","conservar o solo","secar o rio","acabar com as abelhas","aumentar a erosão","Plantas diferentes usam e devolvem nutrientes diferentes ao solo."],
       ["a6-geo-25",3,"Uma cidade cresce rápido e sem planejamento. Qual problema é mais provável?","falta de moradia e de saneamento","excesso de áreas verdes","falta de moradores","sobra de água tratada","Os serviços não acompanham o aumento da população."]
     ]},
-    {tema:"Ambiente e uso da água",bncc:"EF06GE12",questoes:[
+    {tema:"Ambiente e uso da água",bncc:"EF06GE12, EF06GE13",questoes:[
       ["a6-geo-26",1,"Qual atitude economiza água em casa?","fechar a torneira ao escovar os dentes","lavar a calçada todo dia","deixar a torneira pingando","tomar banho mais longo","Pequenas mudanças evitam o desperdício."],
       ["a6-geo-27",1,"Para que serve uma cisterna no semiárido?","guardar água da chuva","gerar energia","criar peixes no mar","medir o vento","Ela guarda a água da chuva para os meses de seca."],
       ["a6-geo-28",2,"A maior parte da água do planeta é:","salgada","doce","potável","congelada","Cerca de 97% da água está nos oceanos e mares."],
@@ -268,7 +268,7 @@ missoes:{
   zelador:{d:'geo',tema:'Ambiente e uso da água',bncc:'EF06GE12',dif:1,p:'O lixo jogado na rua, quando chove, costuma:',op:['Entupir bueiros e chegar aos rios','Virar adubo na mesma hora','Desaparecer com a água','Limpar o esgoto'],dica:'Pense no caminho da água da chuva.'},
   brigadista:{d:'cie',tema:'Transformações dos materiais',bncc:'EF06CI02',dif:2,p:'Quando o mato queima e vira cinza e fumaça, acontece uma:',op:['Transformação química','Mudança de estado físico','Separação de misturas','Condensação'],dica:'A cinza não volta a ser mato.'},
   aguadeiro:{d:'mat',tema:'Números naturais e operações',bncc:'EF06MA03',dif:2,p:'Uma cisterna guarda 16.000 litros. Uma família usa 80 litros por dia. Para quantos dias a água dá?',op:['200','20','2.000','160'],dica:'Divida 16.000 por 80.'},
-  programador:{d:'mat',tema:'Geometria e medidas',bncc:'EF06MA25',dif:2,p:'O robô virou à direita 3 vezes, 90 graus de cada vez. Quantos graus ele girou ao todo?',op:['270','180','360','93'],dica:'Some 90 três vezes.'},
+  programador:{d:'mat',tema:'Geometria e medidas',bncc:'EF06MA26',dif:2,p:'O robô virou à direita 3 vezes, 90 graus de cada vez. Quantos graus ele girou ao todo?',op:['270','180','360','93'],dica:'Some 90 três vezes.'},
   /* contas criadas pelo jogo na feira: só precisam do tema */
   'feira-venda':{d:'mat',tema:'Números naturais e operações',bncc:'EF06MA03',dif:1},
   'feira-troco':{d:'mat',tema:'Números naturais e operações',bncc:'EF06MA03',dif:1}
