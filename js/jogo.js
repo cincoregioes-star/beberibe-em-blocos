@@ -511,13 +511,16 @@ function ajustes(){
   botao('Recomeçar este modo',()=>mostrar('<p>Apagar o que foi construído e conquistado neste modo?</p>',[['Sim, recomeçar',()=>{novo();reiniciar();fechar();}],['Não',fechar]]));
   botao('Jogar juntos (sala)',painelSala);
   botao('Guardar ou carregar progresso',codigo);
-  botao('Código da escola',()=>painelCodigo(ajustes));botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());
+  botao('Código da escola',()=>painelCodigo(ajustes));botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());botao('Teclas e controles',painelTeclas);
   botao('Trocar de aluno',()=>{if(sala)sairSala();if(visita)sairVisita();salvar();quem();});
   botao('Apagar o meu perfil',()=>mostrar(`<p>Apagar todo o progresso de <b>${esc(nome)}</b> neste aparelho?</p>`,[['Sim, apagar',()=>{if(sala)sairSala();if(visita)sairVisita();
     try{for(const k of [chaveTrilha(),chaveFila(perfil),CHAVE+(perfil?':'+perfil:''),CHAVE+(perfil?':'+perfil:'')+'c'])localStorage.removeItem(k);}catch{}
     perfis=perfis.filter(q=>q.id!==perfil);gravarPerfis();if(perfis.length)quem();else{perfil='';abrirSalvo();nome='';reiniciar();inicio();}}],['Não',fechar]]));
   if(sala){}else if(visita)botao('Voltar ao meu mapa',()=>{fechar();sairVisita();});else botao('Visitar o mapa de um colega',painelVisita);
   botao('Voltar ao jogo',fechar);
+}
+function painelTeclas(){
+  mostrar('<h2>Teclas e controles</h2><p><b>Computador</b><br>W A S D: andar · setas: andar e virar · mouse: olhar<br>W duas vezes ou R: correr<br>Espaço: pular · Shift: agachar<br>Botão esquerdo: quebrar e atacar (segure)<br>Botão direito: colocar<br>1 a 9: escolher o bloco<br>E: mochila · F: ação · M: mapa<br>G: construir · T: ver de cima</p><p><b>Celular</b><br>Alavanca: andar (empurre além do topo para correr)<br>Arraste a tela: olhar<br>Toque: colocar ou atacar · segure: quebrar</p>',[['Voltar',ajustes]]);caixa.classList.add('longo');
 }
 function volume(){
   mostrar('<h2>Volume</h2>',[]);
@@ -1829,15 +1832,15 @@ abrirSalvo();redesenhar();await montarCenario();await montarGuias();await montar
 requestAnimationFrame(laco);
 const TEXTO_AJUDA='<p><b>Comece por aqui:</b> toque em <b>Estudar</b> para responder perguntas por disciplina, ou em <b>Missões</b> para explorar Beberibe. Se a escola deu um código, digite em <b>Ajustes, Código da escola</b>: as respostas vão sozinhas para o professor. Cada aluno tem o seu nome e o seu progresso neste aparelho.</p><p><b>Celular:</b> a alavanca anda para frente, para trás e de lado; puxe o dedo além do topo para correr. Arraste a tela para olhar, toque coloca ou ataca, segure quebra. No criativo, toque duas vezes em pular para voar.<br><br><b>Inimigos:</b> aparecem de noite no modo aventura. Toque ou clique neles para se defender. Em Ajustes dá para desligar.<br><br><b>Computador:</b> clique no jogo para olhar com o mouse (Esc solta).<br><b>W A S D</b> andam, <b>W duas vezes</b> (ou segurar <b>R</b>) corre, <b>Espaço</b> pula, <b>Shift</b> agacha. No criativo, <b>Espaço duas vezes</b> voa.<br><b>Botão esquerdo</b> quebra e ataca (segure), <b>direito</b> coloca, <b>1 a 9</b> ou a rodinha escolhem o bloco.<br><b>E</b> mochila, <b>F</b> ação, <b>M</b> mapa, <b>G</b> construir, <b>T</b> ver de cima. As setas do teclado também andam e giram.<br><br><b>Corações:</b> toque neles para comer. O botão do lado direito muda conforme o lugar: conversar, pescar, plantar, dormir ou subir na jangada.<br><br>Siga a seta do alto para achar os lugares. O caderno mostra as missões.</p>';
 function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',voltar||fechar]]);caixa.classList.add('longo');}
-function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;reiniciar();atualizarPedacos(999);}
+function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 32)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 34)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 32)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 34)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
