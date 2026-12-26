@@ -21,7 +21,62 @@ const B={
  12:['Areia marrom',12,'#7a3b28'],13:['Areia molhada',13,'#b79a6b'],14:['Terra',14,'#6e4a2e'],
  16:['Pedra',16,'#6f6a63'],17:['Tijolo',17,'#c0633f'],18:['Telhado',18,'#a8432f'],19:['Parede',19,'#eeeae0'],20:['Palha',20,'#d5b56a'],21:['Canteiro','canteiro','#3d2616'],
  22:['Fio',16,'#d9822b'],23:['Interruptor',10,'#d0473a'],24:['Lâmpada',19,'#77777f'],25:['Porta automática',10,'#4a78b8'],
- 26:['Gerador eólico',19,'#63c4e8'],27:['Bomba d\'água',17,'#4a8fd8'],28:['Lâmpada acesa',19,'#ffe36b'],29:['Interruptor ligado',10,'#46b85a'],30:['Porta aberta',10,'#8fb8e8']
+ 26:['Gerador eólico',19,'#63c4e8'],27:['Bomba d\'água',17,'#4a8fd8'],28:['Lâmpada acesa',19,'#ffe36b'],29:['Interruptor ligado',10,'#46b85a'],30:['Porta aberta',10,'#8fb8e8'],
+ // materiais das folhas (arte em js/texturas.js)
+ 31:['Pedregulho',0,'#999999'],
+ 32:['Granito rosa',0,'#999999'],
+ 33:['Ardósia',0,'#999999'],
+ 34:['Calcário',0,'#999999'],
+ 35:['Arenito laranja',0,'#999999'],
+ 36:['Pedra polida',0,'#999999'],
+ 37:['Pedra com musgo',0,'#999999'],
+ 38:['Tijolo de pedra',0,'#999999'],
+ 39:['Seixos',0,'#999999'],
+ 40:['Casca de carnaúba',0,'#999999'],
+ 41:['Casca de cajueiro',0,'#999999'],
+ 42:['Tábua escura',0,'#999999'],
+ 43:['Tábua azul',0,'#999999'],
+ 44:['Tábua branca',0,'#999999'],
+ 45:['Tábua de jangada',0,'#999999'],
+ 46:['Bambu',0,'#999999'],
+ 47:['Cerca trançada',0,'#999999'],
+ 48:['Folha de cajueiro',0,'#999999'],
+ 49:['Adobe',0,'#999999'],
+ 50:['Taipa',0,'#999999'],
+ 51:['Reboco amarelo',0,'#999999'],
+ 52:['Reboco azul',0,'#999999'],
+ 53:['Reboco rosa',0,'#999999'],
+ 54:['Azulejo azul',0,'#999999'],
+ 55:['Ladrilho colorido',0,'#999999'],
+ 56:['Cimento queimado',0,'#999999'],
+ 57:['Telha verde',0,'#999999'],
+ 58:['Carvão',0,'#999999'],
+ 59:['Minério de ferro',0,'#999999'],
+ 60:['Cobre',0,'#999999'],
+ 61:['Ouro',0,'#999999'],
+ 62:['Quartzo',0,'#999999'],
+ 63:['Sal marinho',0,'#999999'],
+ 64:['Argila',0,'#999999'],
+ 65:['Cascalho',0,'#999999'],
+ 66:['Pedra fóssil',0,'#999999'],
+ 67:['Tecido branco',0,'#999999'],
+ 68:['Tecido vermelho',0,'#999999'],
+ 69:['Tecido azul',0,'#999999'],
+ 70:['Tecido amarelo',0,'#999999'],
+ 71:['Tecido verde',0,'#999999'],
+ 72:['Tecido preto',0,'#999999'],
+ 73:['Renda de bilro',0,'#999999'],
+ 74:['Trama de rede',0,'#999999'],
+ 75:['Palha trançada',0,'#999999'],
+ 76:['Lama de mangue',0,'#999999'],
+ 77:['Areia com conchas',0,'#999999'],
+ 78:['Recife de coral',0,'#999999'],
+ 79:['Alga',0,'#999999'],
+ 80:['Mandacaru',0,'#999999'],
+ 81:['Terra rachada',0,'#999999'],
+ 82:['Capim seco',0,'#999999'],
+ 83:['Salsa-de-praia',0,'#999999'],
+ 84:['Terra arada',0,'#999999']
 };
 const loader=new THREE.TextureLoader();
 const icone={},material={};
@@ -330,7 +385,7 @@ const SOLTA={6:14,28:24,29:23,30:25};                              // grama queb
 const METAS=[2,3,4,5,11];                        // cores da garrafinha
 let p,inv,sel,feito,edicoes,pegos,feito2,visita=false;
 function novo(){p={x:24.5,y:4,z:29.5,vy:0,giro:0,incl:0.1,chao:false};
-  inv=criativo?Object.fromEntries(Object.keys(B).filter(i=>i!=7&&i!=21&&i<28).map(i=>[i,99])):{10:6};
+  inv=criativo?Object.fromEntries(Object.keys(B).filter(i=>i!=7&&i!=21&&(i<28||i>30)).map(i=>[i,99])):{10:6};
   sel=10;feito=false;CIRC.clear();edicoes={};pegos=[];feito2=false;visitados=[];casaFeita=false;acertos=0;erros=0;minutos=0;X=estadoNovo();barco=false;}
 function salvar(){if(visita)return;try{localStorage.setItem(chaveModo(),JSON.stringify({p,inv,sel,feito,edicoes,pegos,feito2,guia,visitados,casaFeita,acertos,erros,minutos,nome,X,barco}))}catch{}}
 function abrirSalvo(txt){
@@ -341,9 +396,9 @@ function abrirSalvo(txt){
   X.gal??=-1;X.moedas??=0;X.vendas??=0;X.missao??=null;X.moveis??=[];X.mascara??=false;X.pa??=false;X.paLigada??=false;X.turbo=0;
   gerar();
   for(const [i,v] of Object.entries(edicoes)) mundo[i]=v;
-  CIRC.clear();for(const [i,v] of Object.entries(edicoes))if(v>=22)CIRC.add(+i);circuitos();
+  CIRC.clear();for(const [i,v] of Object.entries(edicoes))if(v>=22&&v<=30)CIRC.add(+i);circuitos();
 }
-function mudar(x,y,z,v){por(x,y,z,v);edicoes[idx(x,y,z)]=v;if(sala&&!sala.remoto)sala.fila.push([idx(x,y,z),v]);if(v>=22||CIRC.has(idx(x,y,z))){CIRC.add(idx(x,y,z));circuitos();}redesenhar(x,z);barra();construcao();missao();salvar();}
+function mudar(x,y,z,v){por(x,y,z,v);edicoes[idx(x,y,z)]=v;if(sala&&!sala.remoto)sala.fila.push([idx(x,y,z),v]);if((v>=22&&v<=30)||CIRC.has(idx(x,y,z))){CIRC.add(idx(x,y,z));circuitos();}redesenhar(x,z);barra();construcao();missao();salvar();}
 
 function alvo(tela){
   const d=new THREE.Vector3();cam.getWorldDirection(d);
@@ -471,12 +526,22 @@ function missao(){
   const tres=casaFeita?'✅ Casa construída':'<b>Casa</b>: 12 paredes e 6 telhados no terreno cercado de pedra (use a oficina)';
   document.getElementById('missao').innerHTML=`<b>Medalhas ${medalhas()}/${TOTAL}</b> <small>(toque para fechar)</small><br>`+[um,dois,tres,`Lugares ${visitados.length}/${LUGARES.length}`,EXTRAS.map(([k,n])=>(X.feitos[k]?'✅ ':'⬜ ')+n).join('<br>')].join('<hr>');
 }
-const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}]];
+const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}],
+ [31,4,{16:1}],[32,4,{16:1,2:1}],[33,4,{16:2}],[34,4,{16:1,4:1}],[35,4,{11:2}],[36,4,{16:2}],[37,4,{16:1,9:1}],[38,4,{16:2}],[39,4,{16:1,1:1}],[40,4,{8:1}],[41,4,{8:1}],[42,4,{10:2}],[43,4,{10:2}],[44,4,{10:2}],[45,4,{10:2}],[46,4,{8:1}],[47,4,{10:1,9:1}],[48,4,{9:2}],[49,4,{14:2}],[50,4,{14:1,8:1}],[51,4,{19:1,3:1}],[52,4,{19:2}],[53,4,{19:1,2:1}],[54,4,{19:1,13:1}],[55,4,{19:1,11:1}],[56,4,{16:1,13:1}],[57,4,{18:2,9:1}],[58,4,{16:2,8:1}],[59,4,{16:2,2:1}],[60,4,{16:2,11:1}],[61,4,{16:2,3:1}],[62,4,{16:1,4:2}],[63,4,{13:2}],[64,4,{14:1,13:1}],[65,4,{16:1,14:1}],[66,4,{16:1,13:1}],[67,4,{20:1}],[68,4,{20:1,2:1}],[69,4,{20:1,5:1}],[70,4,{20:1,3:1}],[71,4,{20:1,9:1}],[72,4,{20:1,12:1}],[73,4,{20:2}],[74,4,{20:2}],[75,4,{20:1}],[76,4,{14:1,13:1}],[77,4,{1:2}],[78,4,{13:1,5:1}],[79,4,{9:1,13:1}],[80,4,{9:2}],[81,4,{14:2}],[82,4,{9:1,3:1}],[83,4,{1:1,9:1}],[84,4,{14:1}]];
 const ico=i=>`<img class="ico" src="${icone[i]}" alt="">`;
 // materiais em abas, com imagem e nome; no criativo um toque já põe o bloco na mão
-const ABAS=[['todos','Todos',[1,2,3,4,5,11,12,13,14,6,16,17,8,9,10,20,18,19,25,7,27,22,23,24,26]],
-  ['terra','Areia e terra',[1,2,3,4,5,11,12,13,14,6]],['pedra','Pedra e tijolo',[16,17]],['madeira','Madeira e folhas',[8,9,10,20]],
-  ['casa','Casa',[19,18,17,10,20,25]],['agua','Água',[7,27]],['energia','Energia',[22,23,24,26]],['comida','Comida',[]]];
+const ABAS=[
+  ['todos','Todos',[1,2,3,4,5,11,12,13,14,6,16,17,8,9,10,20,18,19,25,7,27,22,23,24,26,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84]],
+  ['terra','Areia e terra',[1,2,3,4,5,11,12,13,14,6,64,76,81,84,77]],
+  ['pedra','Pedra e tijolo',[16,17,31,32,33,34,35,36,37,38,39,49]],
+  ['madeira','Madeira e folhas',[8,9,10,20,40,41,42,43,44,45,46,47,48]],
+  ['casa','Casa',[19,18,17,10,20,25,49,50,51,52,53,54,55,56,57]],
+  ['tecido','Tecidos',[67,68,69,70,71,72,73,74,75]],
+  ['riqueza','Riquezas da terra',[58,59,60,61,62,63,64,65,66]],
+  ['natureza','Natureza',[76,77,78,79,80,81,82,83,84]],
+  ['agua','Água',[7,27]],
+  ['energia','Energia',[22,23,24,26]],
+  ['comida','Comida',[]]];
 let abaAtual='todos',escolhido=0;
 function pegar(id){
   if(criativo)inv[id]=99;
@@ -1869,12 +1934,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 36)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 37)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 36)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 37)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
