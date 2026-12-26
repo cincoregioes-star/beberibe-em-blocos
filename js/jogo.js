@@ -264,7 +264,7 @@ function pergunta2(){
 }
 function mochila(){
   const itens=TESOUROS.filter(([n])=>pegos.includes(n)).map(([n,nome])=>`<figure><img src="${ARTE[n]}" alt=""><figcaption>${nome}</figcaption></figure>`).join('');
-  mostrar('<h2>Mochila</h2>'+(itens?`<div class="itens">${itens}</div>`:'')+`<p>Lixo recolhido: ${X.lixo.length}/${LIXOS.length}</p>`,[['Comida',comer],['Fechar',fechar]]);
+  mostrar('<h2>Mochila</h2>'+(itens?`<div class="itens">${itens}</div>`:'')+`<p>Lixo recolhido: ${X.lixo.length}/${LIXOS.length}</p>`,[['Materiais',oficina],['Comida',comer],['Fechar',fechar]]);
 }
 
 /* ---------- guias: Ig, Tatá e Sheldon ---------- */
@@ -383,9 +383,15 @@ function colocar(onde){
   if(x+1>p.x-.3&&x<p.x+.3&&y+1>p.y&&y<p.y+1.7&&z+1>p.z-.3&&z<p.z+.3)return;
   tocar('colocar');if(!criativo)inv[sel]--;mudar(x,y,z,sel);
 }
+// barra rápida com até 9 blocos, como no inventário
+function naBarra(){
+  const tem=Object.keys(inv).map(Number).filter(i=>inv[i]>0),q=(X.barra||[]).filter(i=>tem.includes(i));
+  for(const i of tem){if(q.length>=9)break;if(!q.includes(i))q.push(i);}
+  return q;
+}
 function barra(){
   const el=document.getElementById('barra');el.innerHTML='';
-  const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0);
+  const ids=naBarra();
   if(!ids.includes(sel)&&ids.length)sel=ids[0];
   for(const id of ids){
     const s=document.createElement('div');s.className='slot'+(id===sel?' sel':'');
@@ -467,15 +473,43 @@ function missao(){
 }
 const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}]];
 const ico=i=>`<img class="ico" src="${icone[i]}" alt="">`;
+// materiais em abas, com imagem e nome; no criativo um toque já põe o bloco na mão
+const ABAS=[['todos','Todos',[1,2,3,4,5,11,12,13,14,6,16,17,8,9,10,20,18,19,25,7,27,22,23,24,26]],
+  ['terra','Areia e terra',[1,2,3,4,5,11,12,13,14,6]],['pedra','Pedra e tijolo',[16,17]],['madeira','Madeira e folhas',[8,9,10,20]],
+  ['casa','Casa',[19,18,17,10,20,25]],['agua','Água',[7,27]],['energia','Energia',[22,23,24,26]],['comida','Comida',[]]];
+let abaAtual='todos',escolhido=0;
+function pegar(id){
+  if(criativo)inv[id]=99;
+  const q=naBarra();if(!q.includes(id)){const k=q.indexOf(sel);if(q.length<9||k<0)q.push(id);else q[k]=id;X.barra=q.slice(-9);}
+  sel=id;barra();salvar();
+}
+function fabricar([sai,qtd,gasta]){
+  if(!criativo)for(const [i,n] of Object.entries(gasta))inv[i]-=n;
+  inv[sai]=Math.min(99,(inv[sai]||0)+qtd);tocar('coletar');pegar(sai);missao();oficina();
+}
+function detalhe(id){
+  const d=document.createElement('div');d.className='detalhe';
+  const tem=inv[id]||0,r=RECEITAS.find(x=>x[0]===id);
+  d.innerHTML=`${ico(id)} <b>${B[id][0]}</b> · você tem ${tem}`+(r?`<br>Precisa de: ${Object.entries(r[2]).map(([i,n])=>`${ico(i)}${inv[i]||0}/${n} ${B[i][0]}`).join(' + ')}`:id===7?'<br>Água para colocar só no modo criativo.':'<br>Quebre este bloco no mundo para juntar.');
+  caixa.appendChild(d);
+  const bt=(rot,fn,pode)=>{const b=document.createElement('button');b.textContent=rot;b.disabled=!pode;b.onclick=fn;d.appendChild(b);};
+  bt('Usar este',()=>{pegar(id);fechar();},tem>0);
+  if(r)bt(`Fabricar ${r[1]}`,()=>fabricar(r),Object.entries(r[2]).every(([i,n])=>(inv[i]||0)>=n));
+}
 function oficina(){
-  mostrar('<h2>Oficina</h2><p>Junte materiais e fabrique blocos.</p>',[]);
-  botao('🧪 Laboratório',laboratorio);botao('🪑 Móveis',moveis);
-  for(const [sai,qtd,gasta] of RECEITAS){
-    const pode=criativo||Object.entries(gasta).every(([i,n])=>(inv[i]||0)>=n);
-    const b=document.createElement('button');b.className='receita';b.disabled=!pode;
-    b.innerHTML=Object.entries(gasta).map(([i,n])=>`${ico(i)}${inv[i]||0}/${n} ${B[i][0]}`).join(' + ')+` → ${ico(sai)}<b>${qtd} ${B[sai][0]}</b>`;
-    b.onclick=()=>{if(!criativo)for(const [i,n] of Object.entries(gasta))inv[i]-=n;inv[sai]=Math.min(99,(inv[sai]||0)+qtd);sel=sai;tocar('coletar');barra();missao();salvar();oficina();};
-    caixa.appendChild(b);
+  mostrar(`<h2>${criativo?'Materiais':'Oficina'}</h2>`,[]);
+  const abas=document.createElement('div');abas.className='abas';caixa.appendChild(abas);
+  for(const [k,nome] of ABAS){const b=document.createElement('button');b.textContent=nome;if(k===abaAtual)b.className='ativa';b.onclick=()=>{abaAtual=k;escolhido=0;oficina();};abas.appendChild(b);}
+  if(abaAtual!=='comida'){
+    if(escolhido&&!criativo)detalhe(escolhido);
+    const g=document.createElement('div');g.className='grade';caixa.appendChild(g);
+    for(const id of ABAS.find(x=>x[0]===abaAtual)[2]){
+      const tem=inv[id]||0,b=document.createElement('button');
+      b.className=(id===sel?'sel ':'')+(!criativo&&!tem?'falta':'');
+      b.innerHTML=`<img src="${icone[id]}" alt=""><span>${B[id][0]}</span>${criativo?'':`<b>${tem}</b>`}`;
+      b.onclick=()=>{if(criativo){pegar(id);fechar();}else{escolhido=id;oficina();caixa.scrollTop=0;}};g.appendChild(b);
+    }
+    botao('🧪 Laboratório',laboratorio);botao('🪑 Móveis',moveis);botao('Fechar',fechar);caixa.classList.add('longo');return;
   }
   const t=botao('',()=>{X.com.mandioca-=2;X.com.tapioca++;tocar('coletar');salvar();oficina();});
   t.className='receita';t.disabled=X.com.mandioca<2;t.innerHTML=`${X.com.mandioca}/2 Mandioca → ${fig('tapioca')}<b>1 Tapioca</b>`;
@@ -1680,13 +1714,13 @@ for(const ev of ['pointerup','pointercancel'])tela.addEventListener(ev,()=>arras
 document.addEventListener('mousemove',e=>{if(preso()&&painel.style.display==='none')girar(e.movementX,e.movementY,.0025);});
 addEventListener('keydown',e=>{
   if(painel.style.display!=='none'||!/^Digit[1-9]$/.test(e.code))return;
-  const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0),id=ids[+e.code[5]-1];
+  const id=naBarra()[+e.code[5]-1];
   if(id){sel=id;barra();salvar();}
 });
 addEventListener('wheel',e=>{
   if(painel.style.display!=='none')return;
   if(alto){zoomAlto(e.deltaY>0?.87:1.15);return;}
-  const ids=Object.keys(inv).map(Number).filter(i=>inv[i]>0);if(!ids.length)return;
+  const ids=naBarra();if(!ids.length)return;
   sel=ids[(ids.indexOf(sel)+(e.deltaY>0?1:-1)+ids.length)%ids.length];barra();
 });
 
@@ -1835,12 +1869,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 35)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 36)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 35)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 36)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
@@ -1856,5 +1890,5 @@ function inicio(q){
 document.body.classList.toggle('criativo',criativo);
 if(perfis.length)quem();else inicio();
 enviarTudo();
-window.__jogo={pescar,puxar,quebrar2:quebrar,get pescando(){return pescando},inimigos,atacar,set hora(v){hora=v},get voando(){return voando},estudar,rodada,relatorioAluno,textoRelatorio,quem,get perfis(){return perfis},painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
+window.__jogo={oficina,get sel(){return sel},get inv(){return inv},pescar,puxar,quebrar2:quebrar,get pescando(){return pescando},inimigos,atacar,set hora(v){hora=v},get voando(){return voando},estudar,rodada,relatorioAluno,textoRelatorio,quem,get perfis(){return perfis},painelSala,abrirSala,sairSala,falar,construir2:construir,get sala(){return sala},feira,desafios,novoDesafio,painelRobo,executar,missaoProf,criarMissao,visitarMapa,sairVisita,programa,get visita(){return visita},get desafio(){return desafio},get pecas(){return pecas},get robo(){return robo},set vezes(v){vezes=v},get balde(){return balde},salvar,FEIRA,oficina,laboratorio,moveis,campo,circuitos,CIRC,mudar,plantar,alvo,get bombas(){return bombas},get movel(){return movelSprites.length},bichos:bichosVivos,get rio(){return rio&&rio.g.gain.value},verDeCima,sairDeCima,get alto(){return alto},CORRE,get ronco(){return ronco&&ronco.g.gain.value},get fluxo(){return chaoT&&chaoT.offset.y},construir,desfazer,projetos,indicadores,saldo,irTerreno,codigo,OBRAS,volume,get carro(){return carro},quadros,pedacos,borda,get X(){return X},get barco(){return barco},PLOTS,PONTOS,LIXOS,agir,mapa,comer,viver,oficina,get acao(){return acaoAtual&&acaoAtual[0]},LUGARES,ler,solido,chaoEm,passo,tecla,oficina,diario,ajustes,trocarModo,medalhas,get pegos(){return pegos},get p(){return p},get inv(){return inv},quebrar,colocar,conferir,fechar};
 })().catch(e=>{console.error(e);window.falhaAoAbrir();});

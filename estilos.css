@@ -141,3 +141,14 @@ body.livro #aviso,body.livro #visita,body.livro #acao{display:none!important}
 @keyframes puxa{40%{transform:rotate(28deg) translateY(-4%)}}
 /* pular, descer e ação ficam à esquerda da coluna de botões, sem cobrir Volume e Construir */
 @media (min-height:521px){#acoes,#acao{right:84px}}
+/* materiais em abas e grade */
+#caixa .abas{display:flex;flex-wrap:wrap;gap:4px;width:100%;justify-content:center;margin-bottom:6px}
+#caixa .abas button{width:auto;flex:0 0 auto;min-width:0;margin:0;padding:6px 9px;font-size:12px}
+#caixa .abas button.ativa{background:#ffd36b}
+#caixa .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;width:100%}
+#caixa .grade button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;width:auto;min-width:0;margin:0;padding:6px 3px;font-size:11px;line-height:1.2;position:relative}
+#caixa .grade img{width:44px;height:44px;max-width:none;border-radius:5px}
+#caixa .grade b{position:absolute;top:2px;right:5px;font-size:11px}
+#caixa .grade button.sel{box-shadow:0 0 0 3px #e0701c}
+#caixa .grade button.falta{opacity:.5}
+#caixa .detalhe{width:100%;font-size:13px;line-height:1.7;border:2px solid #5a3a1a;border-radius:10px;padding:6px;margin-bottom:6px;box-sizing:border-box}
