@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Beberibe em Blocos</title>
 <meta name="claude:search" content="Jogo escolar 3D de blocos, no estilo de construção em mundo aberto. O aluno explora falésias, coleta areias coloridas, constrói e responde a uma pergunta sobre erosão.">
-<link rel="stylesheet" href="estilos.css?v=37">
+<link rel="stylesheet" href="estilos.css?v=38">
 </head>
 <body>
 <div class="ui" id="mira">+</div>
 <div class="ui" id="missao"></div>
 <script>(()=>{const c=document.createElement('canvas');if(c.getContext('webgl2')||c.getContext('webgl'))return;const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:999;background:#f7e3bd;color:#3a2410;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:18px/1.5 sans-serif';d.textContent='Este aparelho ou navegador não está mostrando gráficos 3D (WebGL), por isso o jogo não abre. Atualize o navegador, ative a aceleração de hardware ou tente outro aparelho.';document.body.appendChild(d);})();</script>
 <div id="impressao"></div>
-<div class="ui" id="menu"><button class="arte" id="bm">Mochila</button><button class="arte" id="bd">Missões</button><button id="est">Estudar</button><button id="of">Oficina</button><button id="dia">Diário</button><button id="mp">Mapa</button><button id="aj">Ajustes</button><button id="vol">Volume</button><button id="con">Construir</button></div>
+<div class="ui" id="menu"><button class="arte" id="bm">Mochila</button><button class="arte" id="bd">Missões</button><button id="est">Estudar</button><button id="of">Oficina</button><button id="dia">Diário</button><button id="mp">Mapa</button><button id="aj">Ajustes</button><button id="vol">Volume</button><button id="con">Construir</button><button id="usinas" onclick="location.href='energia.html'">Energia</button></div>
 <div class="ui" id="energia"></div>
 <button class="ui" id="acao"></button>
 <div id="veu"></div>
@@ -44,12 +44,12 @@ function falhaAoAbrir(){
 }
 </script>
 <script src="js/three.min.js" onerror="falhaAoAbrir()"></script>
-<script src="js/arte.js?v=37" onerror="falhaAoAbrir()"></script>
-<script src="js/texturas.js?v=37" onerror="falhaAoAbrir()"></script>
-<script src="js/sons.js?v=37" onerror="falhaAoAbrir()"></script>
-<script src="js/nuvem.js?v=37" onerror="falhaAoAbrir()"></script>
+<script src="js/arte.js?v=38" onerror="falhaAoAbrir()"></script>
+<script src="js/texturas.js?v=38" onerror="falhaAoAbrir()"></script>
+<script src="js/sons.js?v=38" onerror="falhaAoAbrir()"></script>
+<script src="js/nuvem.js?v=38" onerror="falhaAoAbrir()"></script>
 <!-- ano escolar: para trocar, mude só o arquivo da linha abaixo -->
-<script src="conteudo/ano6.js?v=37" onerror="falhaAoAbrir()"></script>
-<script>if(!falhou)document.write('<script src="js/jogo.js?v=37" onerror="falhaAoAbrir()"><\/script>');</script>
+<script src="conteudo/ano6.js?v=38" onerror="falhaAoAbrir()"></script>
+<script>if(!falhou)document.write('<script src="js/jogo.js?v=38" onerror="falhaAoAbrir()"><\/script>');</script>
 </body>
 </html>

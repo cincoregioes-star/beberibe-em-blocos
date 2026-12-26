@@ -1934,12 +1934,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 37)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 38)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 37)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 38)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
@@ -1947,6 +1947,7 @@ function inicio(q){
     const novo_={id,n};perfis.push(novo_);gravarPerfis();novato=true;usarPerfil(id,n);if(cod)ligarCodigo(novo_,cod).then(e=>aviso(e?e+' Dá para corrigir em Ajustes.':'Código aceito! O professor vai receber as suas respostas.',7000));return novo_;
   };
   for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{entrar();escolher(k);if(novato){novato=false;ajuda();}});
+  botao('⚡ Mundo da Energia',()=>{location.href='energia.html';});
   botao('Estudar por disciplina',()=>{const e=entrar();if(novato){novato=false;escolher('ig');}estudar();});
   botao(criativo?'Modo: criativo (tocar para mudar)':'Modo: aventura (tocar para mudar)',()=>{trocarModo(!criativo);inicio(q);});
   botao('Como jogar',()=>ajuda(()=>inicio(q)));

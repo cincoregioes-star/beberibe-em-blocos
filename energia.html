@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mundo da Energia · Beberibe em Blocos</title>
+<link rel="stylesheet" href="estilos.css?v=38">
+<style>
+#topo{right:8px;top:8px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+#topo button{padding:7px 10px;font-size:12px}
+#etapa{left:8px;top:8px;background:#f7e3bdee;border:2px solid #5a3a1a;border-radius:12px;padding:7px 10px;font-size:12.5px;line-height:1.4;max-width:min(38vw,330px);max-height:42vh;overflow:auto}
+#fita{left:50%;top:calc(50% + 22px);transform:translateX(-50%);color:#fff;font:700 12px system-ui;text-shadow:0 0 3px #000,0 0 3px #000;white-space:nowrap;pointer-events:none}
+#obra{right:10px;bottom:10px;display:grid;grid-template-columns:72px 72px;gap:8px}
+#obra button{width:72px;height:56px;font-size:13px}
+#obra button.on{background:#e0701c;color:#fff}
+#joy{left:10px;bottom:10px;width:136px;height:136px;background-size:cover;border-radius:50%;touch-action:none}
+#aviso{display:none}
+@media (max-width:600px){#etapa{top:50px;max-width:74vw;max-height:26vh}#topo{max-width:96vw}}
+</style>
+</head>
+<body>
+<div class="ui" id="mira">+</div>
+<div class="ui" id="fita"></div>
+<div class="ui" id="etapa"></div>
+<div class="ui" id="topo"><button id="niveis">Níveis</button><button id="gabarito">Gabarito</button><button id="maquina">Máquina: não</button><button id="voar">Voar: não</button><button id="sair">Sair</button></div>
+<div class="ui" id="joy"></div>
+<div class="ui" id="obra"><button id="cavar">Cavar</button><button id="colocar">Colocar</button><button id="descer">Descer</button><button id="subir">Pular</button></div>
+<div class="ui" id="aviso"></div>
+<div class="ui" id="painel"><div id="caixa"><p>Carregando…</p></div></div>
+<script src="js/three.min.js"></script>
+<script src="js/arte.js?v=38"></script>
+<script src="js/texturas.js?v=38"></script>
+<script src="js/vale-arte.js?v=38"></script>
+<script src="js/sons.js?v=38"></script>
+<script src="js/energia-quiz.js?v=38"></script>
+<script src="js/energia.js?v=38"></script>
+</body>
+</html>
