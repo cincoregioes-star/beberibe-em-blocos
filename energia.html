@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mundo da Energia · Beberibe em Blocos</title>
-<link rel="stylesheet" href="estilos.css?v=38">
+<link rel="stylesheet" href="estilos.css?v=40">
 <style>
 #topo{right:8px;top:8px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
 #topo button{padding:7px 10px;font-size:12px}
@@ -15,24 +15,31 @@
 #obra button.on{background:#e0701c;color:#fff}
 #joy{left:10px;bottom:10px;width:136px;height:136px;background-size:cover;border-radius:50%;touch-action:none}
 #aviso{display:none}
-@media (max-width:600px){#etapa{top:50px;max-width:74vw;max-height:26vh}#topo{max-width:96vw}}
+#tutor{display:none;left:8px;top:8px;background:#fff6dff5;border:3px solid #e0701c;border-radius:12px;padding:8px 11px;font-size:13.5px;line-height:1.45;width:min(42vw,360px);max-height:66vh;overflow:auto;z-index:3}
+@media (max-height:420px){#tutor{font-size:11.5px;line-height:1.35;width:min(56vw,430px);max-height:calc(100vh - 16px)}#tutor button{margin-top:5px;padding:5px 10px}#tutor br+br{display:none}}
+#tutor button{margin:8px 6px 0 0;padding:7px 12px;font-size:13px}
+.pisca{animation:pisca .9s infinite alternate}
+@keyframes pisca{from{box-shadow:0 0 0 0 #ff7a00}to{box-shadow:0 0 0 9px #ff7a0099}}
+#mira,#fita,#aviso{pointer-events:none}
+@media (max-width:600px){#etapa{top:50px;max-width:74vw;max-height:26vh}#tutor{top:96px;width:80vw;max-height:34vh}#topo{max-width:96vw}}
 </style>
 </head>
 <body>
 <div class="ui" id="mira">+</div>
 <div class="ui" id="fita"></div>
 <div class="ui" id="etapa"></div>
-<div class="ui" id="topo"><button id="niveis">Níveis</button><button id="gabarito">Gabarito</button><button id="maquina">Máquina: não</button><button id="voar">Voar: não</button><button id="sair">Sair</button></div>
+<div class="ui" id="tutor"></div>
+<div class="ui" id="topo"><button id="niveis">Níveis</button><button id="ajuda">Ajuda</button><button id="planta">Planta</button><button id="gabarito">Gabarito</button><button id="maquina">Máquina: não</button><button id="voar">Voar: não</button><button id="sair">Sair</button></div>
 <div class="ui" id="joy"></div>
 <div class="ui" id="obra"><button id="cavar">Cavar</button><button id="colocar">Colocar</button><button id="descer">Descer</button><button id="subir">Pular</button></div>
 <div class="ui" id="aviso"></div>
 <div class="ui" id="painel"><div id="caixa"><p>Carregando…</p></div></div>
 <script src="js/three.min.js"></script>
-<script src="js/arte.js?v=38"></script>
-<script src="js/texturas.js?v=38"></script>
-<script src="js/vale-arte.js?v=38"></script>
-<script src="js/sons.js?v=38"></script>
-<script src="js/energia-quiz.js?v=38"></script>
-<script src="js/energia.js?v=38"></script>
+<script src="js/arte.js?v=40"></script>
+<script src="js/texturas.js?v=40"></script>
+<script src="js/vale-arte.js?v=40"></script>
+<script src="js/sons.js?v=40"></script>
+<script src="js/energia-quiz.js?v=40"></script>
+<script src="js/energia.js?v=40"></script>
 </body>
 </html>

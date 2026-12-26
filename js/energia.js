@@ -138,7 +138,7 @@ function redesenhar(){
   for(const [b,ps] of Object.entries(L)){const m=new THREE.InstancedMesh(cubo,material[b]||material[16],ps.length);ps.forEach(([x,y,z],i)=>m.setMatrixAt(i,M.makeTranslation(x+.5,y+.5,z+.5)));m.computeBoundingSphere();grupo.add(m);}
 }
 // gabarito: verde = falta fazer, vermelho = sobrou
-let comGabarito=false;
+let comGabarito=true;
 const aresta=new THREE.EdgesGeometry(new THREE.BoxGeometry(.96,.96,.96));
 const verde=new THREE.LineBasicMaterial({color:'#39ff6a',depthTest:false}),verm=new THREE.LineBasicMaterial({color:'#ff3b30',depthTest:false});
 function conferirPasso(){
@@ -153,12 +153,18 @@ function conferirPasso(){
   }
   return {falta,sobra,total:alvo.size};
 }
+const fantasma=new THREE.MeshBasicMaterial({color:'#39ff6a',transparent:true,opacity:.38,depthWrite:false});
+const alvosVerdes=new Set();
 function mostrarGuia({falta,sobra}){
+  alvosVerdes.clear();falta.forEach(c=>{if(c[3])alvosVerdes.add(idx(c[0],c[1],c[2]));});
   guia.clear();
   const por=(c,m)=>{const l=new THREE.LineSegments(aresta,m);l.position.set(c[0]+.5,c[1]+.5,c[2]+.5);l.renderOrder=5;guia.add(l);};
-  if(comGabarito)falta.forEach(c=>por(c,verde));
+  if(comGabarito)falta.forEach(c=>{por(c,verde);if(c[3]){const f=new THREE.Mesh(cubo,fantasma);f.position.set(c[0]+.5,c[1]+.5,c[2]+.5);f.scale.setScalar(.94);guia.add(f);}});
   sobra.forEach(c=>por(c,verm));
 }
+{const q=[];for(let i=0;i<=W;i++)q.push(i,G+.02,0,i,G+.02,D);for(let j=0;j<=D;j++)q.push(0,G+.02,j,W,G+.02,j);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(q,3));
+ cena.add(new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:'#fff',transparent:true,opacity:.35})));}
 const mira=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.02,1.02,1.02)),new THREE.LineBasicMaterial({color:'#111'}));cena.add(mira);
 // marcos das medidas: números de coluna e linha no chão (texto da própria tela)
 const rotulos=[];
@@ -195,7 +201,7 @@ function mover(dt){
   const ny=p.y+p.vy*dt;p.chao=false;
   if(livre(p.x,ny,p.z)&&ny<H+6)p.y=ny;else{if(p.vy<0){p.chao=true;p.y=Math.round(p.y*100)/100;const chao=Math.floor(ny)+1;if(chao<=p.y&&livre(p.x,chao,p.z))p.y=chao;}p.vy=0;}
 }
-function alvo(tela,agua){
+function alvo(tela,agua,verde){
   const d=new THREE.Vector3();cam.getWorldDirection(d);
   if(tela)d.set(tela.x/innerWidth*2-1,1-tela.y/innerHeight*2,.5).unproject(cam).sub(cam.position).normalize();
   let ant=null;
@@ -203,6 +209,7 @@ function alvo(tela,agua){
     const c=[Math.floor(cam.position.x+d.x*t),Math.floor(cam.position.y+d.y*t),Math.floor(cam.position.z+d.z*t)];
     const b=ler(...c);if(b&&(agua||b!==7))return {c,ant};
     if(c[1]<G&&(c[0]<0||c[0]>=W||c[2]<0||c[2]>=D))return null;
+    if(verde&&!b&&dentro(...c)&&alvosVerdes.has(idx(...c)))return {c,ant:c};
     ant=c;
   }
   return null;
@@ -211,14 +218,44 @@ const id7=P=>P.b[0][6]===7;
 // o que já foi concluído em etapas anteriores não pode ser desmanchado sem querer
 function pronto(x,y,z){const k=idx(x,y,z),feitos=NIVEIS[S.n].passos.slice(0,dados().passo),atual=passoAtual().b.some(b=>celulas(b).some(c=>idx(c[0],c[1],c[2])===k));
   return !atual&&!!mundo[k]&&feitos.some(q=>q.b?.some(b=>b[6]===mundo[k]&&celulas(b).some(c=>idx(c[0],c[1],c[2])===k)));}
+const ehTerra=b=>b===6||b===14||b===16;
+const terra=y=>y===G-1?6:14;
+// tirar uma peça enterrada por engano devolve a terra ao lugar
+const doProjeto=(x,y,z)=>NIVEIS[S.n].passos.slice(0,dados().passo+1).some(q=>q.b?.some(b=>celulas(b).some(c=>c[0]===x&&c[1]===y&&c[2]===z)));
+function retirar(x,y,z,id){mudar(x,y,z,id&&y<G&&!doProjeto(x,y,z)?terra(y):0);}
+function limparErros(){
+  const P=passoAtual();if(!P?.b)return;
+  const id=P.b[0][6];
+  if(id)for(const [x,y,z] of conferirPasso().sobra)retirar(x,y,z,id);
+  if(id)for(let x=0;x<W;x++)for(let z=0;z<D;z++)for(let y=1;y<G;y++)if(!ler(x,y,z)&&!doProjeto(x,y,z))mudar(x,y,z,terra(y));
+  while(bate(p.x,p.y,p.z))p.y+=1;
+  redesenhar();avaliar();salvar();aviso('Erros apagados e terreno tampado.');
+}
+// planta vista de cima: coluna para a direita, linha para a frente (de baixo para cima)
+function planta(){
+  const P=passoAtual();if(!P?.b)return abrirPasso();
+  const {falta,sobra}=conferirPasso(),marca=new Map();
+  for(const b of P.b)for(const [x,y,z] of celulas(b))marca.set(x+','+z,['#5a8f3c','feito']);
+  for(const [x,y,z] of falta)marca.set(x+','+z,['#39d65a','falta']);
+  for(const [x,y,z] of sobra)marca.set(x+','+z,['#e0392b','errado']);
+  const xs=[...marca.keys()].map(k=>+k.split(',')[0]),vs=[...marca.keys()].map(k=>D-1-k.split(',')[1]);
+  const x0=Math.max(0,Math.min(...xs)-1),x1=Math.min(W-1,Math.max(...xs)+1),v0=Math.max(0,Math.min(...vs)-1),v1=Math.min(D-1,Math.max(...vs)+1);
+  const cx='width:22px;height:22px;border:1px solid #8a6a3a;font-size:11px;text-align:center;';
+  let t='<table style="border-collapse:collapse;margin:0 auto">';
+  for(let v=v1;v>=v0;v--){t+=`<tr><th style="${cx}">${v+1}</th>`;for(let x=x0;x<=x1;x++){const m=marca.get(x+','+(D-1-v));t+=`<td style="${cx}background:${m?m[0]:'#fff8'}">${m?.[1]==='errado'?'✕':''}</td>`;}t+='</tr>';}
+  t+=`<tr><th></th>${Array.from({length:x1-x0+1},(_,i)=>`<th style="${cx}">${x0+i+1}</th>`).join('')}</tr></table>`;
+  mostrar(`<h2>Planta: ${P.t}</h2><p><small>Vista de cima. Cada quadrado é 1 m. Embaixo: colunas. Na lateral: linhas.<br>Verde claro: falta. Verde escuro: feito. Vermelho: errado.</small></p>${t}`,
+    [['Voltar à obra',fechar],...(P.b[0][6]?[['Apagar meus erros',()=>{fechar();limparErros();}]]:[])]);
+}
 function mudar(x,y,z,b){mundo[idx(x,y,z)]=b;dados().edit[idx(x,y,z)]=b;}
 function agir(cavar,tela){
   if($('painel').style.display!=='none')return;
   const P=passoAtual();if(!P?.b)return abrirPasso();
-  const id=P.b[0][6],a=alvo(tela,cavar&&id7(P));
+  const id=P.b[0][6],a=alvo(tela,cavar&&id7(P),!cavar);
   if(!a)return aviso('Chegue mais perto ou mire em um bloco.');
   let c=cavar?a.c:a.ant;if(!c||!dentro(...c))return aviso('Fora do terreno da obra.');
   if(cavar&&c[1]===0)return;
+  if(cavar&&id&&!maquina&&ler(...c)!==id&&ler(...c)!==7&&c[1]<G&&ehTerra(ler(...c)))return aviso('Nesta etapa não se cava. Use o botão direito (ou Colocar).');
   if(!cavar){
     // a peça assenta na posição mais baixa ainda vazia do projeto, naquela coluna
     if(id)for(const b of P.b)for(const [x,y,z] of celulas(b))if(x===c[0]&&z===c[2]&&y<c[1]&&!ler(x,y,z))c=[x,y,z];
@@ -229,12 +266,12 @@ function agir(cavar,tela){
     const lim=(m,n)=>[Math.min(m,n),Math.max(m,n)],[x0,x1]=lim(ax,c[0]),[y0,y1]=lim(ay,c[1]),[z0,z1]=lim(az,c[2]);
     if((x1-x0+1)*(y1-y0+1)*(z1-z0+1)>300)return aviso('Área grande demais para a máquina (máximo 300 blocos).');
     for(let x=x0;x<=x1;x++)for(let y=Math.max(1,y0);y<=y1;y++)for(let z=z0;z<=z1;z++){
-      if(cavar){if(!pronto(x,y,z))mudar(x,y,z,0);}else if(!ler(x,y,z))mudar(x,y,z,id||(y===G-1?6:14));
+      if(cavar){if(!pronto(x,y,z)&&!(id&&y<G&&ehTerra(ler(x,y,z))))retirar(x,y,z,id);}else if(!ler(x,y,z))mudar(x,y,z,id||(y===G-1?6:14));
     }
   }else{
     if(!cavar&&ler(...c)&&ler(...c)!==7)return;
     if(cavar&&pronto(...c))return aviso('Essa parte já está pronta.');
-    mudar(...c,cavar?0:id||(c[1]===G-1?6:14));
+    if(cavar)retirar(...c,id);else mudar(...c,id||(c[1]===G-1?6:14));
   }
   // não prende o aluno dentro do bloco
   while(bate(p.x,p.y,p.z))p.y+=1;
@@ -247,6 +284,7 @@ function avaliar(){
 function avancar(){
   const d=dados(),t=passoAtual().t;d.passo++;cantoA=null;salvar();tocar('acerto');
   if(obraFeita(S.n))return inaugurar();
+  if(guiaAtivo){if(d.passo<2){faixaEtapa();mostrarGuia(conferirPasso());return aviso(`✅ ${t} concluída!`);}fimGuia();}
   abrirPasso(`✅ ${t} concluída!`);
 }
 function faixaEtapa(r=conferirPasso()){
@@ -264,8 +302,61 @@ function abrirPasso(titulo=''){
     return;
   }
   if(P.operar)return operar();
-  mostrar(`${titulo?`<p>${titulo}</p>`:''}<h2>${P.t}</h2><p>${P.d}</p><p>Material: <b>${P.b[0][6]===0?'pá e escavadeira':NOME[P.b[0][6]]}</b></p><p><small>A coluna 1 e a linha 1 são as marcadas no chão. Use <b>Gabarito</b> para ver onde falta e <b>Máquina</b> para fazer de um canto ao outro.</small></p>`,[['Começar',fechar]]);
+  mostrar(`${titulo?`<p>${titulo}</p>`:''}<h2>${P.t}</h2><p>${P.d}</p><p>Material: <b>${P.b[0][6]===0?'pá e escavadeira':NOME[P.b[0][6]]}</b></p><p><small>A coluna 1 e a linha 1 são as marcadas no chão. Os blocos verdes mostram onde falta, o botão <b>Planta</b> mostra tudo visto de cima e <b>Máquina</b> para fazer de um canto ao outro.</small></p>`,[['Começar',fechar]]);
 }
+
+/* ---------- guia do começo de cada fase ---------- */
+let guiaAtivo=null,aparelho='pc';
+const materiais=N=>[...new Set(N.passos.flatMap(q=>q.b?q.b.map(b=>b[6]):[]))].filter(Boolean).map(i=>NOME[i]);
+function perguntarAparelho(){
+  fimGuia();
+  mostrar(`<h2>Nível ${S.n+1}: ${NIVEIS[S.n].nome}</h2><p><b>Como você está jogando?</b></p>`,
+    [['💻 Computador',()=>iniciarGuia('pc')],['📱 Celular ou tablet',()=>iniciarGuia('cel')]]);
+}
+function roteiro(){
+  const N=NIVEIS[S.n],pc=aparelho==='pc',falta=()=>conferirPasso().falta.length,passo=dados().passo;
+  const controles=pc
+    ?'<b>Andar:</b> W A S D<br><b>Olhar:</b> arrastar com o botão esquerdo<br><b>Colocar:</b> botão direito (ou E)<br><b>Cavar:</b> botão esquerdo (ou Q)<br><b>Pular / subir:</b> espaço · <b>Descer:</b> Shift'
+    :'<b>Andar:</b> círculo com setas<br><b>Olhar:</b> arrastar o dedo na tela<br><b>Colocar e cavar:</b> botões, sempre onde está a mira <b>+</b><br><b>Pular / subir</b> e <b>Descer:</b> botões';
+  if(passo>1)return [{t:`<b>Controles</b><br>${controles}`,ok:'Entendi'}];
+  const L=[{t:`<b>${N.nome}</b><br>Materiais da fase: ${materiais(N).join(', ')}.<br><small>Não precisa procurar material: o jogo entrega o certo em cada etapa.</small><br><br>${controles}`,ok:'Começar'}];
+  if(passo===0){
+    let olhar,andar,antes;
+    L.push({t:pc?'👀 <b>Olhe em volta:</b> segure o botão <b>esquerdo</b> do mouse e arraste.':'👀 <b>Olhe em volta:</b> arraste o dedo na tela.',
+      entra:()=>olhar=[p.giro,p.incl],feito:()=>Math.abs(p.giro-olhar[0])+Math.abs(p.incl-olhar[1])>.35});
+    L.push({t:pc?'🚶 <b>Ande:</b> aperte <b>W</b> para frente e <b>S</b> para trás.':'🚶 <b>Ande:</b> empurre o círculo com setas.',botao:pc?null:'joy',
+      entra:()=>andar=[p.x,p.z],feito:()=>Math.hypot(p.x-andar[0],p.z-andar[1])>1.2&&!eixo.x&&!eixo.y&&!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>tecla[k])});
+    L.push({t:pc?'📍 <b>Primeira estaca:</b> ponha o ponteiro do mouse em cima de um <b>bloco verde</b> e clique com o botão <b>direito</b>.':'📍 <b>Primeira estaca:</b> arraste a tela até a mira <b>+</b> ficar em um <b>bloco verde</b>. Depois toque em <b>Colocar</b>.',
+      botao:pc?null:'colocar',entra:()=>{vistaInicial();antes=falta();},feito:()=>dados().passo>0||falta()<antes});
+    L.push({t:()=>`👏 Isso! Faça o mesmo nos outros blocos verdes. <b>Faltam ${falta()}.</b><br><small>Não achou? Vire a visão ou abra a <b>Planta</b>.</small>`,botao:pc?null:'colocar',feito:()=>dados().passo>0});
+  }
+  let antes;
+  L.push({t:pc?'⛏️ <b>Agora a escavação:</b> os contornos verdes mostram o buraco. Clique com o botão <b>esquerdo</b> no chão, dentro deles.':'⛏️ <b>Agora a escavação:</b> os contornos verdes mostram o buraco. Ponha a mira <b>+</b> no chão dentro deles e toque em <b>Cavar</b>.',
+    botao:pc?null:'cavar',entra:()=>{vistaInicial();antes=falta();},feito:()=>dados().passo>1||falta()<antes});
+  L.push({t:`🚜 <b>Para ir mais rápido:</b> ligue a <b>Máquina</b>, ${pc?'clique':'toque em <b>Cavar</b>'} num canto do buraco e depois no canto oposto. Ela tira uma camada; repita até ficar com <b>${N.prof} m</b>.<br><br>Agora é com você! O botão <b>Ajuda</b> repete este guia.`,botao:'maquina',ok:'Continuar sozinho'});
+  return L;
+}
+function vistaInicial(){const N=NIVEIS[S.n];Object.assign(p,{x:U0+N.w/2,y:G,z:D+3.5,vy:0,giro:0,incl:-.45});voando=false;$('voar').textContent='Voar: não';$('subir').textContent='Pular';}
+function iniciarGuia(ap){
+  aparelho=ap;fechar();cantoA=null;maquina=false;$('maquina').textContent='Máquina: não';
+  comGabarito=true;$('gabarito').className='sel';mostrarGuia(conferirPasso());vistaInicial();
+  guiaAtivo={L:roteiro(),i:-1};$('etapa').style.display='none';$('tutor').style.display='block';proximoGuia();
+}
+function proximoGuia(){
+  const g=guiaAtivo;g.i++;document.querySelectorAll('.pisca').forEach(e=>e.classList.remove('pisca'));
+  const q=g.L[g.i];if(!q)return fimGuia();
+  q.entra?.();if(q.botao)$(q.botao).classList.add('pisca');
+  $('tutor').innerHTML=`<small>Passo ${g.i+1} de ${g.L.length}</small><div id="tutorTexto"></div>`;
+  for(const [r,f] of [...(q.ok?[[q.ok,proximoGuia]]:[]),['Pular ajuda',fimGuia]]){const b=document.createElement('button');b.textContent=r;b.onclick=f;$('tutor').appendChild(b);}
+  atualizarTexto();
+}
+function atualizarTexto(){const q=guiaAtivo.L[guiaAtivo.i],h=typeof q.t==='function'?q.t():q.t,e=$('tutorTexto');if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h;}}
+function fimGuia(){guiaAtivo=null;$('tutor').style.display='none';$('etapa').style.display='';document.querySelectorAll('.pisca').forEach(e=>e.classList.remove('pisca'));}
+setInterval(()=>{
+  if(!guiaAtivo||$('painel').style.display!=='none')return;
+  const q=guiaAtivo.L[guiaAtivo.i];
+  if(q.feito?.()){tocar('acerto');proximoGuia();}else atualizarTexto();
+},200);
 
 /* ---------- simuladores (teste de operação) ---------- */
 const n1=x=>x.toLocaleString('pt-BR',{maximumFractionDigits:x<10?1:0});
@@ -374,6 +465,7 @@ function botao(rot,fn){const b=document.createElement('button');b.textContent=ro
 function mostrar(html,botoes){const c=$('caixa');c.className='longo';c.innerHTML=html;for(const [r,f] of botoes)botao(r,f);$('painel').style.display='flex';c.scrollTop=0;eixo.x=eixo.y=0;for(const k in tecla)tecla[k]=false;document.exitPointerLock?.();}
 const fechar=()=>$('painel').style.display='none';
 function niveis(){
+  fimGuia();
   mostrar(`<img src="${ARTE.mentora}" alt=""><h2>Mundo da Energia</h2><p>Construa cada usina do alicerce até a inauguração. Do mais fácil ao mais complexo.</p>`,[]);
   NIVEIS.forEach((N,n)=>{const d=dados(n),b=botao(`${liberado(n)?(d.prova>=7?'✅':obraFeita(n)?'📝':'🔨'):'🔒'} ${n+1}. ${N.nome}`,()=>fichaNivel(n));b.disabled=!liberado(n);});
   if(NIVEIS.every((_,n)=>dados(n).prova>=7))botao('🎓 Certificado',certificado);
@@ -391,7 +483,7 @@ function fichaNivel(n){
 function abrirNivel(n){
   S.n=n;salvar();gerar();redesenhar();cantoA=null;voando=false;$('voar').textContent='Voar: não';
   const N=NIVEIS[n];Object.assign(p,{x:U0+N.w/2,y:G,z:D+4,vy:0,giro:0,incl:-.35});
-  faixaEtapa();mostrarGuia(conferirPasso());if(!obraFeita(n))abrirPasso();
+  faixaEtapa();mostrarGuia(conferirPasso());fimGuia();if(!obraFeita(n))dados().passo?abrirPasso():perguntarAparelho();
 }
 function entrar(q){
   quemSou=q;try{S=JSON.parse(localStorage.getItem(chave()))||novoS();}catch{S=novoS();}
@@ -407,6 +499,8 @@ function quemVaiJogar(){
 /* ---------- controles ---------- */
 $('niveis').onclick=niveis;$('sair').onclick=()=>location.href='index.html';
 $('etapa').onclick=()=>abrirPasso();
+$('ajuda').onclick=()=>obraFeita(S.n)?aviso('Obra concluída. Abra Níveis.'):perguntarAparelho();
+$('gabarito').className='sel';$('planta').onclick=planta;
 $('gabarito').onclick=()=>{comGabarito=!comGabarito;$('gabarito').className=comGabarito?'sel':'';mostrarGuia(conferirPasso());aviso(comGabarito?'Gabarito ligado: verde é onde falta.':'Gabarito desligado.');};
 $('maquina').onclick=()=>{maquina=!maquina;cantoA=null;$('maquina').textContent=`Máquina: ${maquina?'sim':'não'}`;if(maquina)aviso('Máquina: marque um canto e depois o canto oposto.',3500);};
 $('voar').onclick=()=>{voando=!voando;p.vy=0;$('voar').textContent=`Voar: ${voando?'sim':'não'}`;$('subir').textContent=voando?'Subir':'Pular';};
@@ -429,11 +523,11 @@ function laco(t){
   if($('painel').style.display==='none'&&S)mover(dt);
   cam.position.set(p.x,p.y+1.55,p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');cam.updateMatrixWorld();
   animarFesta(dt);
-  const a=$('painel').style.display==='none'?alvo():null;mira.visible=!!a;
-  if(a){mira.position.set(a.c[0]+.5,a.c[1]+.5,a.c[2]+.5);const [x,y,z]=a.c;$('fita').textContent=`coluna ${x+1} · linha ${D-z} · ${y>=G?`altura ${y-G+1}`:`profundidade ${G-y}`}`;}else $('fita').textContent='';
+  const a=$('painel').style.display==='none'?alvo(null,false,true):null;mira.visible=!!a;
+  if(a){mira.position.set(a.c[0]+.5,a.c[1]+.5,a.c[2]+.5);const pa=passoAtual(),[x,y,z]=pa?.b&&pa.b[0][6]&&a.ant?a.ant:a.c;$('fita').textContent=`${pa?.b&&pa.b[0][6]&&a.ant?'colocar em: ':''}coluna ${x+1} · linha ${D-z} · ${y>=G?`altura ${y-G+1}`:`profundidade ${G-y}`}`;}else $('fita').textContent='';
   for(const [e,v3] of rotulos){const q=v3.clone().project(cam),vis=q.z<1&&Math.abs(q.x)<1&&Math.abs(q.y)<1&&$('painel').style.display==='none';e.style.display=vis?'block':'none';if(vis){e.style.left=(q.x+1)/2*innerWidth+'px';e.style.top=(1-q.y)/2*innerHeight+'px';}}
   render.render(cena,cam);requestAnimationFrame(laco);
 }
 S=novoS();gerar();redesenhar();quemVaiJogar();requestAnimationFrame(laco);
-window.__energia={NIVEIS,celulas,p,avaliar,dados,mudar,redesenhar,abrirNivel,prova,agir,get S(){return S},get passo(){return passoAtual()},conferirPasso,avancar,fechar};
+window.__energia={NIVEIS,celulas,p,avaliar,dados,mudar,redesenhar,abrirNivel,prova,agir,limparErros,alvo,get guiaAtivo(){return guiaAtivo},planta,get S(){return S},get passo(){return passoAtual()},conferirPasso,avancar,fechar};
 })().catch(e=>{console.error(e);document.getElementById('caixa').innerHTML='<p>O jogo não carregou. Verifique a internet e tente de novo.</p>';});
