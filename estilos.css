@@ -139,3 +139,5 @@ body.livro #aviso,body.livro #visita,body.livro #acao{display:none!important}
 @keyframes esperar{50%{transform:rotate(-3deg) translateY(2%)}}
 @keyframes treme{25%{transform:rotate(-7deg) translate(-2%,3%)}75%{transform:rotate(4deg)}}
 @keyframes puxa{40%{transform:rotate(28deg) translateY(-4%)}}
+/* pular, descer e ação ficam à esquerda da coluna de botões, sem cobrir Volume e Construir */
+@media (min-height:521px){#acoes,#acao{right:84px}}
