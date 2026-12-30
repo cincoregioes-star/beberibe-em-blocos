@@ -78,6 +78,44 @@ const B={
  83:['Salsa-de-praia',0,'#999999'],
  84:['Terra arada',0,'#999999']
 };
+/* blocos novos: cada um entra no jogo quando a arte c<id> existir em texturas.js.
+   r = só sai das minas · l = ilumina · v = vidro · g = receita na oficina {ingrediente:quantidade} */
+const NOVOS={};
+const folha=(ini,itens)=>itens.forEach(([nome,o={}],i)=>NOVOS[ini+i]={nome,...o});
+folha(85,[['Ouro reluzente',{r:1}],['Diamante',{r:1}],['Esmeralda',{r:1}],['Rubi',{r:1}],['Ametista',{r:1}],['Safira',{r:1}],['Pedra vidrada',{r:1}],['Rocha de lava',{r:1,l:1}],['Topázio',{r:1}]]);
+folha(94,[['Placa de ouro',{g:{61:3}}],['Placa de ferro',{g:{59:2}}],['Placa de cobre',{g:{60:2}}],['Cobre envelhecido',{g:{60:2,63:1}}],['Placa de bronze',{g:{60:2,59:1}}],['Mármore branco',{g:{62:1,34:1}}],['Granito preto',{g:{16:2,58:1}}],['Tijolo vitrificado',{g:{17:2,4:1}}],['Mosaico',{g:{54:1,17:1}}]]);
+folha(103,[['Vidro azulado',{v:1,g:{4:2}}],['Vidro vermelho',{v:1,g:{4:2,2:1}}],['Vidro azul',{v:1,g:{4:2,5:1}}],['Vidro verde',{v:1,g:{4:2,9:1}}],['Vidro amarelo',{v:1,g:{4:2,3:1}}],['Gelo',{v:1,g:{63:1,4:1}}],['Neve',{g:{4:1,63:1}}],['Arenito amarelo',{g:{3:2}}],['Barro cozido',{g:{64:2}}]]);
+folha(112,['laranja','roxo','rosa','marrom','cinza escuro','cinza claro','azul claro','verde-limão','turquesa'].map(c=>['Tecido '+c,{g:{67:1}}]));
+folha(121,[['Turmalina do Sertão',{r:1}],['Água-marinha cearense',{r:1}],['Pedra Cariri com peixe fóssil',{r:1}],['Cera de carnaúba dourada',{g:{40:3}}],['Renda de bilro dourada',{g:{73:2,61:1}}],['Couro lavrado de vaqueiro',{g:{10:2,42:1}}],['Areias coloridas sob cristal',{g:{1:1,2:1,3:1,4:1,5:1}}],['Caju de ouro',{g:{61:2,48:1}}],['Brasão da jangada',{g:{45:2,61:1}}]]);
+folha(130,[['Lampião de vaqueiro',{l:1,g:{58:1,59:1}}],['Lamparina de barro',{l:1,g:{64:1,58:1}}],['Luz de areia colorida',{l:1,g:{4:2,58:1}}],['Cristal do sertão aceso',{l:1,g:{62:2,58:1}}],['Pedra do farol',{l:1,g:{16:2,61:1}}],['Pote de vaga-lumes',{l:1,g:{4:2,9:1}}],['Lanterna de coco',{l:1,g:{8:1,58:1}}],['Cubo de luar',{l:1,g:{63:2,62:1}}],['Mandacaru luminoso',{l:1,g:{80:1,58:1}}]]);
+const ATIVOS=Object.keys(NOVOS).map(Number).filter(i=>ARTE['c'+i]);
+for(const i of ATIVOS)B[i]=[NOVOS[i].nome,0,'#999999'];
+const JOIAS=ATIVOS.filter(i=>NOVOS[i].r);
+const LUZES=new Set([28,155,...ATIVOS.filter(i=>NOVOS[i].l)]);
+/* peças com formato próprio. caixas: [x0,y0,z0,x1,y1,z1] dentro do bloco */
+const FORMAS={};
+const peca=(id,nome,base,caixas,colisao=caixas)=>{FORMAS[id]={base,caixas,colisao};B[id]=[nome,0,'#999999'];};
+const MEIO=[0,0,0,1,.5,1],DEGRAUS=[[0,.5,0,1,1,.5],[.5,.5,0,1,1,1],[0,.5,.5,1,1,1],[0,.5,0,.5,1,1]];
+peca(140,'Meio bloco de madeira',10,[MEIO]);peca(141,'Meio bloco de pedra',16,[MEIO]);
+DEGRAUS.forEach((d,i)=>{peca(142+i,'Escada de madeira',10,[MEIO,d]);peca(146+i,'Escada de pedra',38,[MEIO,d]);});
+peca(150,'Cerca de madeira',10,[[.38,0,.38,.62,1,.62],[0,.65,.44,1,.8,.56],[0,.3,.44,1,.45,.56],[.44,.65,0,.56,.8,1],[.44,.3,0,.56,.45,1]],[[.2,0,.2,.8,1.5,.8]]);
+peca(151,'Porta de madeira',42,[[0,0,.4,1,1,.6]]);peca(152,'Porta de madeira',42,[[0,0,0,.15,1,1]],[]);
+peca(153,'Baú',42,[[.08,0,.12,.92,.62,.88],[.06,.62,.1,.94,.8,.9]],[[.08,0,.12,.92,.8,.88]]);
+peca(154,'Forno de barro',49,[[0,0,0,1,.7,1],[.15,.7,.15,.85,.9,.85],[.4,.9,.4,.6,1,.6]],[[0,0,0,1,1,1]]);
+peca(155,'Tocha',8,[[.45,0,.45,.55,.55,.55],[.4,.55,.4,.6,.75,.6]],[]);
+const VARIANTES=[143,144,145,147,148,149,152];
+function geometria(caixas){
+  const g=new THREE.BufferGeometry(),pos=[],nor=[],uv=[],ind=[];
+  for(const [a,b,c,d,e,f] of caixas){
+    const q=new THREE.BoxGeometry(d-a,e-b,f-c).translate((a+d)/2-.5,(b+e)/2-.5,(c+f)/2-.5),n=pos.length/3;
+    pos.push(...q.attributes.position.array);nor.push(...q.attributes.normal.array);uv.push(...q.attributes.uv.array);
+    for(const i of q.index.array)ind.push(i+n);q.dispose();
+  }
+  for(const [k,v,t] of [['position',pos,3],['normal',nor,3],['uv',uv,2]])g.setAttribute(k,new THREE.Float32BufferAttribute(v,t));
+  g.setIndex(ind);return g;
+}
+/* minas: [centro x, centro z] */
+const MINAS=[[12,-60],[100,-68],[228,-45]],RAIO=10;
 const loader=new THREE.TextureLoader();
 const icone={},material={};
 async function textura(n,cor){
@@ -90,12 +128,16 @@ async function textura(n,cor){
 }
 async function materiais(){
   for(const [id,[,n,cor]] of Object.entries(B)){
+    if(FORMAS[id])continue;
     const proprio=ARTE['c'+id],a=await textura(proprio?'c'+id:n,cor);
     const extra=id==7?{transparent:true,opacity:.72,depthWrite:false}:{};
     const m=new THREE.MeshLambertMaterial({map:a.t,...extra});
     icone[id]=a.url;material[id]=m;
     if(+id>=22){
       m.color.set(proprio?(id==24?'#90909a':id==29?'#a4ffae':'#ffffff'):cor);
+      const nv=NOVOS[id];
+      if(nv?.r||nv?.l){m.emissive.set('#ffffff');m.emissiveMap=a.t;m.emissiveIntensity=nv.l?.85:.45;}
+      if(nv?.v){m.transparent=true;m.opacity=.6;m.depthWrite=false;}
       if(id==28){m.emissive.set('#ffcf3a');m.emissiveMap=a.t;}
       if(id==30){m.transparent=true;m.opacity=.3;m.depthWrite=false;}
       const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
@@ -108,6 +150,17 @@ async function materiais(){
       material[id]=[l,l,m,f,l,l];
     }
   }
+  // peças: usam a textura do material base; o ícone é uma foto da própria peça
+  const foto=new THREE.WebGLRenderer({alpha:true,preserveDrawingBuffer:true});foto.setSize(64,64);
+  const palco=new THREE.Scene(),olho=new THREE.OrthographicCamera(-.9,.9,.9,-.9,.1,10);
+  olho.position.set(2,1.6,2.4);olho.lookAt(0,0,0);palco.add(new THREE.HemisphereLight('#ffffff','#8a7a5a',2.6));
+  for(const [id,f] of Object.entries(FORMAS)){
+    const base=Array.isArray(material[f.base])?material[f.base][2]:material[f.base];
+    f.geo=geometria(f.caixas);material[id]=base.clone();
+    if(+id===155){material[id].emissive.set('#ffb347');material[id].emissiveIntensity=.8;}
+    const m=new THREE.Mesh(f.geo,material[id]);palco.add(m);foto.render(palco,olho);icone[id]=foto.domElement.toDataURL();palco.remove(m);
+  }
+  foto.dispose();foto.forceContextLoss();
 }
 
 /* ---------- mundo ---------- */
@@ -121,7 +174,7 @@ const ler=(x,y,z)=>dentro(x,y,z)?mundo[idx(x,y,z)]:0;
 const por=(x,y,z,v)=>{if(dentro(x,y,z))mundo[idx(x,y,z)]=v};
 const solido=(x,y,z)=>{
   if(x<0||x>=W||z<Z0||z>=D||y<0) return true;
-  const v=ler(x,y,z);return v!==0&&v!==7&&v!==30;
+  const v=ler(x,y,z);return v!==0&&v!==7&&v!==30&&v!==152&&v!==155;
 };
 function palmeira(x,z){
   let y=H-1;while(y>0&&!solido(x,y,z))y--;
@@ -197,7 +250,28 @@ function gerar(){
   for(const [cx,cz] of PLOTS) por(cx,3,cz,21);
   for(let x=33;x<=39;x++)for(let z=23;z<=28;z++) if(x===33||x===39||z===23||z===28) por(x,3,z,16);
   for(let x=CX;x<=CX+36;x++)for(let z=CZ;z<=CZ+36;z++) por(x,3,z,(x-CX)%6===0||(z-CZ)%6===0?16:6);
+  for(const m of MINAS) mina(...m);
   for(const o of (X?.obras||[])) blocosObra(o);
+}
+function mina(cx,cz){
+  for(let dx=-RAIO;dx<=RAIO;dx++)for(let dz=-RAIO;dz<=RAIO;dz++){
+    const d=Math.hypot(dx,dz);if(d>=RAIO)continue;
+    const x=cx+dx,z=cz+dz,topo=3+Math.max(1,Math.round(9*(1-(d/RAIO)**2)));
+    for(let y=4;y<=topo;y++){
+      let v=y===topo?6:16;
+      if(v===16&&d<RAIO-2){                              // veios em grupos de blocos
+        const r=(((x>>1)*73856093^(y>>1)*19349663^(z>>1)*83492791^(x+y+z)*2654435)>>>0)%100;
+        v=r<8?58:r<13?59:r<17?60:r<20?62:16;
+        if(JOIAS.length&&dz<-2&&r>=20&&r<20+2*JOIAS.length) v=JOIAS[(r-20)>>1];  // raros só no fundo
+      }
+      por(x,y,z,v);
+    }
+  }
+  for(let y=4;y<=6;y++){
+    for(let dx=-4;dx<=4;dx++)for(let dz=-4;dz<=2;dz++) por(cx+dx,y,cz+dz,0);           // salão
+    for(let dx=-1;dx<=1;dx++)for(let dz=3;dz<=RAIO+4;dz++) por(cx+dx,y,cz+dz,0);       // túnel
+  }
+  for(const [dx,dz] of [[-4,-4],[4,-4],[-4,2],[4,2],[-2,6],[2,6]]) por(cx+dx,6,cz+dz,28); // lampiões
 }
 const CX=180,CZ=-72;
 
@@ -220,7 +294,7 @@ cena.add(contorno);
 const CH=16,pedacos={},NX=Math.ceil(W/CH),NZ=Math.ceil(PROF/CH);
 const vazio=(x,y,z,v)=>{
   if(!dentro(x,y,z)) return y>=H;
-  const n=ler(x,y,z);return n===0||((n===7||n===30)&&v!==n);
+  const n=ler(x,y,z);return n===0||!!FORMAS[n]||((n===7||n===30)&&v!==n);
 };
 function correnteMat(){
   if(matCorre)return matCorre;
@@ -237,12 +311,13 @@ function pedaco(cx,cz){
   for(let y=0;y<H;y++)for(let z=Z0+cz*CH;z<Math.min(D,Z0+(cz+1)*CH);z++)for(let x=cx*CH;x<Math.min(W,(cx+1)*CH);x++){
     const v=ler(x,y,z);if(!v)continue;
     const canto=x===0||x===W-1||z===Z0||z===D-1;
-    if(canto||vazio(x+1,y,z,v)||vazio(x-1,y,z,v)||vazio(x,y+1,z,v)||vazio(x,y-1,z,v)||vazio(x,y,z+1,v)||vazio(x,y,z-1,v))
+    if(canto||FORMAS[v]||vazio(x+1,y,z,v)||vazio(x-1,y,z,v)||vazio(x,y+1,z,v)||vazio(x,y-1,z,v)||vazio(x,y,z+1,v)||vazio(x,y,z-1,v))
       (lista[v===7&&CORRE.has(idx(x,y,z))?'corre':v]??=[]).push([x,y,z]);
   }
   const M=new THREE.Matrix4();
   for(const [v,ps] of Object.entries(lista)){
     const m=new THREE.InstancedMesh(cubo,v==='corre'?correnteMat():material[v],ps.length);
+    if(FORMAS[v])m.geometry=FORMAS[v].geo;
     ps.forEach(([x,y,z],i)=>m.setMatrixAt(i,M.makeTranslation(x+.5,y+.5,z+.5)));
     m.computeBoundingSphere();cena.add(m);pedacos[k].push(m);
   }
@@ -381,11 +456,11 @@ const chaveModo=()=>CHAVE+(perfil?':'+perfil:'')+(criativo?'c':'');
 let nome='',visitados,casaFeita,acertos,erros,minutos,X,barco=false,carro=false,buggyS;
 const PLOTS=[[74,26],[76,26],[78,26],[74,28],[76,28],[78,28]];
 const estadoNovo=()=>({en:10,gal:-1,moedas:0,vendas:0,missao:null,moveis:[],mascara:false,pa:false,paLigada:false,turbo:0,com:{tapioca:2,caju:0,coco:0,peixe:0,mandioca:0,milho:0,feijao:0,ovo:0,cuscuz:0,baiao:0,suco:0,concha:0},plots:PLOTS.map(()=>({s:0,tipo:'',t:0})),feitos:{},lixo:[],folhas:0,obras:[],bonus:0});
-const SOLTA={6:14,28:24,29:23,30:25};                              // grama quebrada vira terra
+const SOLTA={6:14,28:24,29:23,30:25,143:142,144:142,145:142,147:146,148:146,149:146,152:151};                              // grama quebrada vira terra
 const METAS=[2,3,4,5,11];                        // cores da garrafinha
 let p,inv,sel,feito,edicoes,pegos,feito2,visita=false;
 function novo(){p={x:24.5,y:4,z:29.5,vy:0,giro:0,incl:0.1,chao:false};
-  inv=criativo?Object.fromEntries(Object.keys(B).filter(i=>i!=7&&i!=21&&(i<28||i>30)).map(i=>[i,99])):{10:6};
+  inv=criativo?Object.fromEntries(Object.keys(B).filter(i=>i!=7&&i!=21&&!JOIAS.includes(+i)&&!VARIANTES.includes(+i)&&(i<28||i>30)).map(i=>[i,99])):{10:6};
   sel=10;feito=false;CIRC.clear();edicoes={};pegos=[];feito2=false;visitados=[];casaFeita=false;acertos=0;erros=0;minutos=0;X=estadoNovo();barco=false;}
 function salvar(){if(visita)return;try{localStorage.setItem(chaveModo(),JSON.stringify({p,inv,sel,feito,edicoes,pegos,feito2,guia,visitados,casaFeita,acertos,erros,minutos,nome,X,barco}))}catch{}}
 function abrirSalvo(txt){
@@ -419,24 +494,57 @@ function quebrar(onde){
   const pa=document.getElementById('pa');pa.classList.remove('bate');void pa.offsetWidth;pa.classList.add('bate','cava');clearTimeout(baixar);baixar=setTimeout(()=>pa.classList.remove('cava'),650);
   const a=alvo(onde);if(!a||a.c[1]===0||a.v===21)return;
   tocar('quebrar');if(a.v===9&&!criativo&&++X.folhas%3===0){X.com.coco++;aviso('Caiu um coco! Está na mochila.');}const g=SOLTA[a.v]||a.v;if(!criativo)inv[g]=(inv[g]||0)+1;
+  if(a.v===153){const i=idx(...a.c);for(const [id,q] of Object.entries(X.baus?.[i]||{}))inv[id]=(inv[id]||0)+q;delete X.baus?.[i];}
   mudar(...a.c,0);
+  if(criativo&&JOIAS.includes(a.v)){inv[a.v]=(inv[a.v]||0)+1;barra();salvar();aviso(B[a.v][0]+' minerado!');}
   if(X.pa&&X.paLigada)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const [x,y,z]=a.c;if(dentro(x+dx,y,z+dz)&&ler(x+dx,y,z+dz)===a.v){if(!criativo)inv[g]=(inv[g]||0)+1;mudar(x+dx,y,z+dz,0);}}
   conferir();
 }
-function bate(x,y,z){
+// devolve o topo mais alto das caixas que encostam no jogador (ou null se nada encosta)
+function toca(x,y,z){
+  let topo=null;
   for(let i=Math.floor(x-.3);i<=Math.floor(x+.3);i++)
-   for(let j=Math.floor(y);j<=Math.floor(y+1.7);j++)
-    for(let k=Math.floor(z-.3);k<=Math.floor(z+.3);k++)
-      if(solido(i,j,k))return true;
-  return false;
+   for(let j=Math.floor(y)-1;j<=Math.floor(y+1.7);j++)
+    for(let k=Math.floor(z-.3);k<=Math.floor(z+.3);k++){
+      const f=FORMAS[ler(i,j,k)];
+      if(!f&&(j<Math.floor(y)||!solido(i,j,k)))continue;
+      for(const [a,b,c,d,e,g] of f?f.colisao:[[0,0,0,1,1,1]])
+        if(x+.3>i+a&&x-.3<i+d&&y+1.7>j+b&&y<j+e&&z+.3>k+c&&z-.3<k+g)topo=Math.max(topo??-99,j+e);
+    }
+  return topo;
 }
+const bate=(x,y,z)=>toca(x,y,z)!==null;
 function colocar(onde){
   if(pescando)return puxar();
   if(atacar(onde))return;
   const a=alvo(onde);if(!a||!a.ant||!(inv[sel]>0))return;
   const [x,y,z]=a.ant;if(!dentro(x,y,z)||y>=H-1)return;
   if(x+1>p.x-.3&&x<p.x+.3&&y+1>p.y&&y<p.y+1.7&&z+1>p.z-.3&&z<p.z+.3)return;
-  tocar('colocar');if(!criativo)inv[sel]--;mudar(x,y,z,sel);
+  tocar('colocar');if(!criativo)inv[sel]--;let v=sel;
+  if(v===142||v===146)v+=((Math.round(-p.giro/(Math.PI/2))%4)+4)%4;
+  mudar(x,y,z,v);
+}
+function usarPeca(){
+  const a=alvo();if(!a)return null;const [x,y,z]=a.c;
+  if(a.v===151)return ['Abrir a porta',()=>{tocar('colocar');mudar(x,y,z,152);}];
+  if(a.v===152)return ['Fechar a porta',()=>{tocar('colocar');mudar(x,y,z,151);}];
+  if(a.v===153)return ['Abrir o baú',()=>bau(idx(x,y,z))];
+  if(a.v===154)return ['Usar o forno',forno];
+  return null;
+}
+function bau(i){
+  X.baus??={};const c=X.baus[i]??={};
+  mostrar('<h2>Baú</h2><p>Toque para guardar o que está na mão ou retirar o que está guardado.</p>',[]);
+  if(inv[sel]>0)botao(`Guardar ${B[sel][0]} (${inv[sel]})`,()=>{c[sel]=(c[sel]||0)+inv[sel];inv[sel]=0;tocar('coletar');barra();salvar();bau(i);});
+  for(const [id,q] of Object.entries(c))botao(`Retirar ${B[id][0]} (${q})`,()=>{inv[id]=(inv[id]||0)+q;delete c[id];tocar('coletar');barra();salvar();bau(i);});
+  botao('Fechar',fechar);caixa.classList.add('longo');
+}
+const ASSAR=[[64,17],[16,36],[13,4],[8,58]];   // entra 2, saem 2
+function forno(){
+  mostrar('<h2>Forno de barro</h2>',[]);
+  for(const [de,para] of ASSAR)receita(`${ico(de)}${inv[de]||0}/2 ${B[de][0]} → ${ico(para)}<b>2 ${B[para][0]}</b>`,(inv[de]||0)>=2,()=>{
+    inv[de]-=2;inv[para]=(inv[para]||0)+2;tocar('coletar');barra();salvar();forno();});
+  botao('Fechar',fechar);caixa.classList.add('longo');
 }
 // barra rápida com até 9 blocos, como no inventário
 function naBarra(){
@@ -468,7 +576,8 @@ const LUGARES=[
  {k:'cajueiral',nome:'Cajueiral',x:36.5,z:-29.5},
  {k:'serra',nome:'Alto da serra',x:60.5,z:-49.5},
  {k:'gruta',nome:'Gruta da Mãe d\'Água',x:62.5,z:borda(62)-10.5,y:4},
- {k:'ilha',nome:'Ilha de areia',x:60.5,z:69.5}
+ {k:'ilha',nome:'Ilha de areia',x:60.5,z:69.5},
+ ...MINAS.map(([x,z],i)=>({k:'mina'+(i+1),nome:['Mina do Sertão','Mina da Mata','Mina do Nascente'][i],x:x+.5,z:z+RAIO+2.5}))
 ];
 const EXTRAS=[['fazenda','Colheita'],['pescador','Ajuda ao pescador'],['artesa','Ajuda à artesã'],['reciclagem','Praia limpa'],['mar','Marinheiro'],['cidade','Cidade sustentável'],['ecossistema','Ecossistema completo'],['circuito','Eletricista'],['galinhas','Criador'],['laboratorio','Cientista'],['comerciante','Comerciante'],['zelador','Zelador'],['brigadista','Brigadista'],['aguadeiro','Guardião da água'],['programador','Programador']];
 const TOTAL=LUGARES.length+3+EXTRAS.length;
@@ -526,7 +635,7 @@ function missao(){
   const tres=casaFeita?'✅ Casa construída':'<b>Casa</b>: 12 paredes e 6 telhados no terreno cercado de pedra (use a oficina)';
   document.getElementById('missao').innerHTML=`<b>Medalhas ${medalhas()}/${TOTAL}</b> <small>(toque para fechar)</small><br>`+[um,dois,tres,`Lugares ${visitados.length}/${LUGARES.length}`,EXTRAS.map(([k,n])=>(X.feitos[k]?'✅ ':'⬜ ')+n).join('<br>')].join('<hr>');
 }
-const RECEITAS=[[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}],
+const RECEITAS=[[140,6,{10:3}],[141,6,{16:3}],[142,4,{10:4}],[146,4,{16:4}],[150,4,{10:3}],[151,1,{10:4}],[153,1,{10:6}],[154,1,{64:2,16:4}],[155,4,{10:1,58:1}],...ATIVOS.filter(i=>NOVOS[i].g).map(i=>[i,4,NOVOS[i].g]),[10,4,{8:1}],[19,4,{4:2,1:1}],[17,4,{2:2,14:1}],[18,4,{17:2,10:1}],[20,4,{9:2}],[16,2,{13:2,12:1}],[22,8,{16:1}],[23,1,{10:1,16:1}],[24,1,{4:2,16:1}],[25,2,{10:2}],[26,1,{10:2,16:2}],[27,1,{17:2,16:1}],
  [31,4,{16:1}],[32,4,{16:1,2:1}],[33,4,{16:2}],[34,4,{16:1,4:1}],[35,4,{11:2}],[36,4,{16:2}],[37,4,{16:1,9:1}],[38,4,{16:2}],[39,4,{16:1,1:1}],[40,4,{8:1}],[41,4,{8:1}],[42,4,{10:2}],[43,4,{10:2}],[44,4,{10:2}],[45,4,{10:2}],[46,4,{8:1}],[47,4,{10:1,9:1}],[48,4,{9:2}],[49,4,{14:2}],[50,4,{14:1,8:1}],[51,4,{19:1,3:1}],[52,4,{19:2}],[53,4,{19:1,2:1}],[54,4,{19:1,13:1}],[55,4,{19:1,11:1}],[56,4,{16:1,13:1}],[57,4,{18:2,9:1}],[58,4,{16:2,8:1}],[59,4,{16:2,2:1}],[60,4,{16:2,11:1}],[61,4,{16:2,3:1}],[62,4,{16:1,4:2}],[63,4,{13:2}],[64,4,{14:1,13:1}],[65,4,{16:1,14:1}],[66,4,{16:1,13:1}],[67,4,{20:1}],[68,4,{20:1,2:1}],[69,4,{20:1,5:1}],[70,4,{20:1,3:1}],[71,4,{20:1,9:1}],[72,4,{20:1,12:1}],[73,4,{20:2}],[74,4,{20:2}],[75,4,{20:1}],[76,4,{14:1,13:1}],[77,4,{1:2}],[78,4,{13:1,5:1}],[79,4,{9:1,13:1}],[80,4,{9:2}],[81,4,{14:2}],[82,4,{9:1,3:1}],[83,4,{1:1,9:1}],[84,4,{14:1}]];
 const ico=i=>`<img class="ico" src="${icone[i]}" alt="">`;
 // materiais em abas, com imagem e nome; no criativo um toque já põe o bloco na mão
@@ -537,6 +646,7 @@ const ABAS=[
   ['madeira','Madeira e folhas',[8,9,10,20,40,41,42,43,44,45,46,47,48]],
   ['casa','Casa',[19,18,17,10,20,25,49,50,51,52,53,54,55,56,57]],
   ['tecido','Tecidos',[67,68,69,70,71,72,73,74,75]],
+  ['pecas','Peças',[140,141,142,146,150,151,153,154,155]],
   ['riqueza','Riquezas da terra',[58,59,60,61,62,63,64,65,66]],
   ['natureza','Natureza',[76,77,78,79,80,81,82,83,84]],
   ['agua','Água',[7,27]],
@@ -544,7 +654,8 @@ const ABAS=[
   ['comida','Comida',[]]];
 let abaAtual='todos',escolhido=0;
 function pegar(id){
-  if(criativo)inv[id]=99;
+  if(JOIAS.includes(id)){if(!(inv[id]>0))return aviso('Este só se consegue minerando.');}
+  else if(criativo)inv[id]=99;
   const q=naBarra();if(!q.includes(id)){const k=q.indexOf(sel);if(q.length<9||k<0)q.push(id);else q[k]=id;X.barra=q.slice(-9);}
   sel=id;barra();salvar();
 }
@@ -568,7 +679,7 @@ function oficina(){
   if(abaAtual!=='comida'){
     if(escolhido&&!criativo)detalhe(escolhido);
     const g=document.createElement('div');g.className='grade';caixa.appendChild(g);
-    for(const id of ABAS.find(x=>x[0]===abaAtual)[2]){
+    for(const id of [...ABAS.find(x=>x[0]===abaAtual)[2],...ATIVOS.filter(i=>abaAtual==='todos'||(abaAtual==='riqueza'&&NOVOS[i].r)||(abaAtual==='energia'&&NOVOS[i].l))]){
       const tem=inv[id]||0,b=document.createElement('button');
       b.className=(id===sel?'sel ':'')+(!criativo&&!tem?'falta':'');
       b.innerHTML=`<img src="${icone[id]}" alt=""><span>${B[id][0]}</span>${criativo?'':`<b>${tem}</b>`}`;
@@ -643,6 +754,20 @@ function trocarModo(v){
 const CORES=[[0,'#ffffff',1],[.55,'#ffffff',1],[.66,'#ffb27a',.85],[.76,'#4a5a94',.5],[.9,'#4a5a94',.5],[1,'#ffffff',1]];
 let ceuMesh,hora=.1;
 const tom=new THREE.Color(),corA=new THREE.Color(),corB=new THREE.Color();
+const lampadas=Array.from({length:6},()=>{const l=new THREE.PointLight('#ffd58a',0,11,1.4);cena.add(l);return l;});
+let luzT=0;
+function iluminar(dt){
+  if((luzT-=dt)>0)return;luzT=.4;
+  const escuro=Math.max(0,1-hemi.intensity/2.2),cx=Math.floor(p.x),cz=Math.floor(p.z),achou=[];
+  for(let x=cx-12;x<=cx+12;x++)for(let z=cz-12;z<=cz+12;z++)for(let y=1;y<H;y++)
+    if(LUZES.has(ler(x,y,z)))achou.push([(x-p.x)**2+(y-p.y)**2+(z-p.z)**2,x,y,z]);
+  achou.sort((a,b)=>a[0]-b[0]);
+  lampadas.forEach((l,i)=>{
+    const a=achou[i];if(!a){l.intensity=0;return;}
+    const [,x,y,z]=a,d=VIZ.find(([u,v,w])=>!ler(x+u,y+v,z+w))||[0,1,0];
+    l.position.set(x+.5+d[0],y+.5+d[1],z+.5+d[2]);l.intensity=3+14*escuro;
+  });
+}
 function diaNoite(dt){
   hora=(hora+dt/480)%1;
   let i=0;while(hora>CORES[i+1][0])i++;
@@ -817,7 +942,8 @@ function escolherAcao(){
   if(longe(PONTOS.pescador)<1.8)return ['Conversar',pescadorFala];
   if(longe(PONTOS.jangada)<2.6)return ['Subir na jangada',embarcar];
   if(longe(PONTOS.lixeira)<2)return ['Reciclar',reciclar];
-  if(longe(PONTOS.rede)<2)return ['Dormir',dormir];
+  {const u=usarPeca();if(u)return u;}
+  if(longe(PONTOS.rede)<2||X.moveis.some(m=>(m.k==='rede'||m.k==='cama')&&Math.hypot(m.x-p.x,m.z-p.z)<2))return ['Dormir até amanhecer',dormir];
   const des=acaoDesafio();if(des)return des;
   if(!visita&&naFeira())return ['Feira',feira];
   if(galinhaPerto()){
@@ -1370,7 +1496,7 @@ function laboratorio(){
   else receita(`<b>Pá reforçada: ${X.paLigada?'ligada (cava vários blocos)':'desligada'}</b>`,true,()=>{X.paLigada=!X.paLigada;pronto();});
   botao('Voltar',oficina);botao('Fechar',fechar);
 }
-const MOVEIS={rede:['Rede de dormir',{20:2,10:2},1.4],lixeira:['Lixeira',{10:3},1.2],banco:['Banco de praça',{10:3},1],mesa:['Mesa',{10:4},1],estante:['Estante',{10:5},1.8]};
+const MOVEIS={rede:['Rede de dormir',{20:2,10:2},1.4],lixeira:['Lixeira',{10:3},1.2],banco:['Banco de praça',{10:3},1],mesa:['Mesa',{10:4},1],estante:['Estante',{10:5},1.8],cama:['Cama de madeira',{10:3,67:2},1.1]};
 let movelSprites=[],vezMoveis=0;
 async function montarMoveis(){
   const vez=++vezMoveis,novos=[];
@@ -1889,7 +2015,7 @@ function passo(dt){
   if(voa&&p.y+p.vy*dt>H+4)p.vy=0;
   p.chao=false;
   if(!bate(p.x,p.y+p.vy*dt,p.z))p.y+=p.vy*dt;
-  else{if(p.vy<-11)tocar('queda',.7);if(p.vy<0){p.chao=true;p.y=Math.floor(p.y+p.vy*dt)+1;}p.vy=0;}
+  else{if(p.vy<-11)tocar('queda',.7);if(p.vy<0){p.chao=true;p.y=Math.min(p.y,toca(p.x,p.y+p.vy*dt,p.z));}p.vy=0;}
 }
 let antes=performance.now(),relogio=0;
 function laco(t){
@@ -1898,7 +2024,7 @@ function laco(t){
   else if(painel.style.display==='none'){passo(dt);sonsDoPasso(dt);if((relogio+=dt)>3){relogio=0;salvar();}tesouros(dt,t);guias(t);explorar(t);viver(dt,t);minutos+=dt/60;}
   motor();riacho();correnteza(dt);rede(dt);animarPesca();
   if((painel.style.display!=='none'||alto)&&somCorrida){try{somCorrida.stop();}catch{}somCorrida=null;passoEm=0;}
-  diaNoite(painel.style.display==='none'?dt:0);moverInimigos(dt);if(ceuMesh)ceuMesh.position.set(p.x,0,p.z);
+  diaNoite(painel.style.display==='none'?dt:0);iluminar(dt);moverInimigos(dt);if(ceuMesh)ceuMesh.position.set(p.x,0,p.z);
   if(alto)camaraDeCima(dt);else{cam.position.set(p.x,p.y+(tecla.c&&!voando?1.3:1.55),p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');}
   const a=!alto&&painel.style.display==='none'?alvo(toque&&!toque.mouse?toque:undefined):null;
   contorno.visible=!!a;if(a)contorno.position.set(a.c[0]+.5,a.c[1]+.5,a.c[2]+.5);
@@ -1934,12 +2060,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 40)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 42)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 40)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 42)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
