@@ -2094,6 +2094,7 @@ function inicio(q){
     const cod=document.getElementById('codnovo')?.value.trim(),n=lerNome(),id=perfis.length?Math.random().toString(36).slice(2,8):'';
     const novo_={id,n};perfis.push(novo_);gravarPerfis();novato=true;usarPerfil(id,n);if(cod)ligarCodigo(novo_,cod).then(e=>aviso(e?e+' Dá para corrigir em Ajustes.':'Código aceito! O professor vai receber as suas respostas.',7000));return novo_;
   };
+  caixa.insertAdjacentHTML('beforeend','<p style="text-align:center;font-weight:700">Criador: Prof. Carlos Tavares</p>');
   for(const [k,g] of Object.entries(GUIAS)) botao(`Jogar como ${g.nome}`,()=>{entrar();escolher(k);if(novato){novato=false;ajuda();}});
   botao('⚡ Mundo da Energia',()=>{location.href='energia.html';});
   botao('Estudar por disciplina',()=>{const e=entrar();if(novato){novato=false;escolher('ig');}estudar();});

@@ -399,7 +399,7 @@ function operar(){
   },250);
 }
 
-/* ---------- festa: fogos com as artes do Flow ---------- */
+/* ---------- festa: fogos com as artes ---------- */
 // usa as artes fogo1, fogo2 e fogo3; sem elas, chuva de moedas e medalhas
 const fagulhas=[];let festa=0;
 const FOGOS=['fogo1','fogo2','fogo3'].filter(k=>ARTE[k]);
