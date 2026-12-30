@@ -473,7 +473,7 @@ function abrirSalvo(txt){
   for(const [i,v] of Object.entries(edicoes)) mundo[i]=v;
   CIRC.clear();for(const [i,v] of Object.entries(edicoes))if(v>=22&&v<=30)CIRC.add(+i);circuitos();
 }
-function mudar(x,y,z,v){por(x,y,z,v);edicoes[idx(x,y,z)]=v;if(sala&&!sala.remoto)sala.fila.push([idx(x,y,z),v]);if((v>=22&&v<=30)||CIRC.has(idx(x,y,z))){CIRC.add(idx(x,y,z));circuitos();}redesenhar(x,z);barra();construcao();missao();salvar();}
+function mudar(x,y,z,v){por(x,y,z,v);if(v!==153&&X.baus)delete X.baus[idx(x,y,z)];edicoes[idx(x,y,z)]=v;if(sala&&!sala.remoto)sala.fila.push([idx(x,y,z),v]);if((v>=22&&v<=30)||CIRC.has(idx(x,y,z))){CIRC.add(idx(x,y,z));circuitos();}redesenhar(x,z);barra();construcao();missao();salvar();}
 
 function alvo(tela){
   const d=new THREE.Vector3();cam.getWorldDirection(d);
@@ -495,9 +495,9 @@ function quebrar(onde){
   const a=alvo(onde);if(!a||a.c[1]===0||a.v===21)return;
   tocar('quebrar');if(a.v===9&&!criativo&&++X.folhas%3===0){X.com.coco++;aviso('Caiu um coco! Está na mochila.');}const g=SOLTA[a.v]||a.v;if(!criativo)inv[g]=(inv[g]||0)+1;
   if(a.v===153){const i=idx(...a.c);for(const [id,q] of Object.entries(X.baus?.[i]||{}))inv[id]=(inv[id]||0)+q;delete X.baus?.[i];}
-  mudar(...a.c,0);
+  if(ehPorta(a.v)){const [x,y,z]=a.c;for(const j of partesPorta(x,y,z))mudar(x,j,z,0);}else mudar(...a.c,0);
   if(criativo&&JOIAS.includes(a.v)){inv[a.v]=(inv[a.v]||0)+1;barra();salvar();aviso(B[a.v][0]+' minerado!');}
-  if(X.pa&&X.paLigada)for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const [x,y,z]=a.c;if(dentro(x+dx,y,z+dz)&&ler(x+dx,y,z+dz)===a.v){if(!criativo)inv[g]=(inv[g]||0)+1;mudar(x+dx,y,z+dz,0);}}
+  if(X.pa&&X.paLigada&&!ehPorta(a.v))for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const [x,y,z]=a.c;if(dentro(x+dx,y,z+dz)&&ler(x+dx,y,z+dz)===a.v){if(!criativo)inv[g]=(inv[g]||0)+1;mudar(x+dx,y,z+dz,0);}}
   conferir();
 }
 // devolve o topo mais alto das caixas que encostam no jogador (ou null se nada encosta)
@@ -520,23 +520,41 @@ function colocar(onde){
   const a=alvo(onde);if(!a||!a.ant||!(inv[sel]>0))return;
   const [x,y,z]=a.ant;if(!dentro(x,y,z)||y>=H-1)return;
   if(x+1>p.x-.3&&x<p.x+.3&&y+1>p.y&&y<p.y+1.7&&z+1>p.z-.3&&z<p.z+.3)return;
+  if(sel===151){
+    if(y+1>=H-1||ler(x,y+1,z))return aviso('A porta precisa de 2 blocos livres de altura.');
+    if(x+1>p.x-.3&&x<p.x+.3&&y+2>p.y&&y+1<p.y+1.7&&z+1>p.z-.3&&z<p.z+.3)return;
+  }
   tocar('colocar');if(!criativo)inv[sel]--;let v=sel;
   if(v===142||v===146)v+=((Math.round(-p.giro/(Math.PI/2))%4)+4)%4;
-  mudar(x,y,z,v);
+  mudar(x,y,z,v);if(v===151)mudar(x,y+1,z,v);
+}
+// a porta ocupa 2 blocos: devolve as alturas da porta que passa por (x,y,z)
+const ehPorta=v=>v===151||v===152;
+function partesPorta(x,y,z){
+  let base=y;while(base>0&&ehPorta(ler(x,base-1,z)))base--;
+  const a=base+((y-base)>>1)*2;
+  return [a,a+1].filter(j=>ehPorta(ler(x,j,z)));
+}
+function virarPorta(x,y,z,v){
+  const partes=partesPorta(x,y,z);
+  // não fecha a porta em cima do personagem
+  if(v===151&&partes.some(j=>x+1>p.x-.3&&x<p.x+.3&&j+1>p.y&&j<p.y+1.7&&z+1>p.z-.3&&z<p.z+.3))return aviso('Saia do vão para fechar a porta.');
+  tocar('colocar');for(const j of partes)mudar(x,j,z,v);
 }
 function usarPeca(){
   const a=alvo();if(!a)return null;const [x,y,z]=a.c;
-  if(a.v===151)return ['Abrir a porta',()=>{tocar('colocar');mudar(x,y,z,152);}];
-  if(a.v===152)return ['Fechar a porta',()=>{tocar('colocar');mudar(x,y,z,151);}];
+  if(a.v===151)return ['Abrir a porta',()=>virarPorta(x,y,z,152)];
+  if(a.v===152)return ['Fechar a porta',()=>virarPorta(x,y,z,151)];
   if(a.v===153)return ['Abrir o baú',()=>bau(idx(x,y,z))];
   if(a.v===154)return ['Usar o forno',forno];
   return null;
 }
+const contarBau=i=>{if(sala?.pronto)manda({t:'bau',i,c:X.baus[i]||{}});};
 function bau(i){
   X.baus??={};const c=X.baus[i]??={};
   mostrar('<h2>Baú</h2><p>Toque para guardar o que está na mão ou retirar o que está guardado.</p>',[]);
-  if(inv[sel]>0)botao(`Guardar ${B[sel][0]} (${inv[sel]})`,()=>{c[sel]=(c[sel]||0)+inv[sel];inv[sel]=0;tocar('coletar');barra();salvar();bau(i);});
-  for(const [id,q] of Object.entries(c))botao(`Retirar ${B[id][0]} (${q})`,()=>{inv[id]=(inv[id]||0)+q;delete c[id];tocar('coletar');barra();salvar();bau(i);});
+  if(inv[sel]>0)botao(`Guardar ${B[sel][0]} (${inv[sel]})`,()=>{c[sel]=(c[sel]||0)+inv[sel];inv[sel]=0;contarBau(i);tocar('coletar');barra();salvar();bau(i);});
+  for(const [id,q] of Object.entries(c))botao(`Retirar ${B[id][0]} (${q})`,()=>{inv[id]=(inv[id]||0)+q;delete c[id];contarBau(i);tocar('coletar');barra();salvar();bau(i);});
   botao('Fechar',fechar);caixa.classList.add('longo');
 }
 const ASSAR=[[64,17],[16,36],[13,4],[8,58]];   // entra 2, saem 2
@@ -931,9 +949,10 @@ function reciclar(){
   medalhar('reciclagem','Coleta seletiva');
 }
 let acaoAtual=null;
+const pertoDeCama=()=>X.moveis.some(m=>(m.k==='rede'||m.k==='cama')&&Math.hypot(m.x-p.x,m.z-p.z)<2);
 function escolherAcao(){
   const chave=!carro&&!barco&&alavanca();if(chave)return chave;
-  if(criativo)return null;
+  if(criativo)return usarPeca()||(pertoDeCama()?['Dormir até amanhecer',dormir]:null);
   if(carro)return ['Sair do buggy',sairCarro];
   if(pescando)return ['Puxar!',pescar];
   if(barco)return margem()?['Descer',desembarcar]:['Pescar',pescar];
@@ -943,7 +962,7 @@ function escolherAcao(){
   if(longe(PONTOS.jangada)<2.6)return ['Subir na jangada',embarcar];
   if(longe(PONTOS.lixeira)<2)return ['Reciclar',reciclar];
   {const u=usarPeca();if(u)return u;}
-  if(longe(PONTOS.rede)<2||X.moveis.some(m=>(m.k==='rede'||m.k==='cama')&&Math.hypot(m.x-p.x,m.z-p.z)<2))return ['Dormir até amanhecer',dormir];
+  if(longe(PONTOS.rede)<2||pertoDeCama())return ['Dormir até amanhecer',dormir];
   const des=acaoDesafio();if(des)return des;
   if(!visita&&naFeira())return ['Feira',feira];
   if(galinhaPerto()){
@@ -1340,6 +1359,8 @@ const manda=m=>sala?.canal.send({type:'broadcast',event:'m',payload:{...m,id:sal
 const obrasValidas=l=>(Array.isArray(l)?l:[]).filter(o=>OBRAS[o?.t]&&Number.isInteger(o.i)&&Number.isInteger(o.k)&&o.i>=0&&o.i<6&&o.k>=0&&o.k<6).slice(0,36).map(o=>({t:o.t,i:o.i,k:o.k}));
 const moveisValidos=l=>(Array.isArray(l)?l:[]).filter(m=>MOVEIS[m?.k]&&[m.x,m.y,m.z].every(Number.isFinite)).slice(0,60);
 const blocoValido=(i,v)=>Number.isInteger(i)&&i>=0&&i<mundo.length&&(v===0||!!B[v]);
+const bauValido=c=>Object.fromEntries(Object.entries(c&&typeof c==='object'?c:{}).filter(([id,q])=>B[id]&&Number.isInteger(q)&&q>0&&q<=99999).slice(0,200));
+const bausValidos=l=>Object.fromEntries(Object.entries(l&&typeof l==='object'?l:{}).filter(([i])=>blocoValido(+i,153)).slice(0,100).map(([i,c])=>[i,bauValido(c)]));
 const marcaObras=()=>JSON.stringify([X.obras,X.moveis]);
 function painelSala(){
   if(sala)return mostrar(`<h2>Sala ${sala.cod}</h2><p>Jogadores: ${[esc(sala.apelido)+' (você)',...[...sala.outros.values()].map(o=>esc(o.n))].join(', ')}<br>${sala.dono?'Passe o código para os colegas e deixe o jogo aberto.':'Você está no mapa de quem criou a sala.'}</p>`,[['Falar',falar],
@@ -1407,7 +1428,7 @@ function tirarJogador(id){
 }
 function enviarEstado(para){
   const e={};for(const [i,v] of Object.entries(edicoes))e[i]=v;
-  manda({t:'estado',para,n:sala.apelido,g:guia,pos:[p.x,p.y,p.z,p.giro],e,o:X.obras,m:X.moveis,saldo:saldo(),criativo});
+  manda({t:'estado',para,n:sala.apelido,g:guia,pos:[p.x,p.y,p.z,p.giro],e,o:X.obras,m:X.moveis,b:X.baus||{},saldo:saldo(),criativo});
 }
 function entrarNoMapa(m){
   const s=sala;clearTimeout(s.espera);
@@ -1417,7 +1438,7 @@ function entrarNoMapa(m){
   const [x,y,z,g]=(Array.isArray(m.pos)?m.pos:[]).map(Number),obras=obrasValidas(m.o);
   const gasto_=obras.reduce((a,o)=>a+OBRAS[o.t][2],0);
   const d={p:{x:x||24.5,y:y||4,z:z||29.5,vy:0,giro:g||0,incl:0,chao:false},inv:{10:40,16:20,18:30,19:30,22:20,23:4,24:6,25:4,26:2,4:10},sel:10,feito:false,edicoes:e,pegos:[],feito2:false,visitados:[],casaFeita:false,acertos:0,erros:0,minutos:0,guia,nome:s.apelido,barco:false,
-    X:{...estadoNovo(),obras,moveis:moveisValidos(m.m),bonus:(Number(m.saldo)||0)+gasto_-150}};
+    X:{...estadoNovo(),obras,moveis:moveisValidos(m.m),baus:bausValidos(m.b),bonus:(Number(m.saldo)||0)+gasto_-150}};
   visitarMapa(para64(JSON.stringify(d)),true);
   Object.assign(p,d.p);atualizarPedacos(999);s.obras=marcaObras();fechar();faixa_();aviso('Você entrou na sala!',4000);
 }
@@ -1446,6 +1467,7 @@ function receber(m){
   if(m.t==='frase'&&FRASES[m.f]){o.fala=FRASES[m.f];o.ate=performance.now()+5000;aviso(`${o.n}: ${FRASES[m.f]}`);tocar('clique');}
   if(m.t==='edit'&&Array.isArray(m.e)){s.remoto=true;for(const par of m.e.slice(0,100)){const [i,v]=par||[];if(blocoValido(i,v)&&mundo[i]!==v)mudar(...pos3(i),v);}s.remoto=false;}
   if(m.t==='obras')aplicarObras(m.o,m.m);
+  if(m.t==='bau'&&blocoValido(m.i,153)&&mundo[m.i]===153){X.baus??={};X.baus[m.i]=bauValido(m.c);salvar();}
 }
 const projetado=new THREE.Vector3();
 function rede(dt){
@@ -2060,12 +2082,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 43)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 44)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 43)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 44)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
