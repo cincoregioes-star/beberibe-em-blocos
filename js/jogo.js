@@ -739,7 +739,7 @@ function ajustes(){
   botao('Recomeçar este modo',()=>mostrar('<p>Apagar o que foi construído e conquistado neste modo?</p>',[['Sim, recomeçar',()=>{novo();reiniciar();fechar();}],['Não',fechar]]));
   botao('Jogar juntos (sala)',painelSala);
   botao('Guardar ou carregar progresso',codigo);
-  botao('Código da escola',()=>painelCodigo(ajustes));botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());botao('Teclas e controles',painelTeclas);
+  botao('Código da escola',()=>painelCodigo(ajustes));botao('Meu relatório',relatorioAluno);botao('Como jogar',()=>ajuda());botao('Teclas e controles',painelTeclas);botao('Painel do professor',()=>window.open('https://cincoregioes-star.github.io/acompanhamento-escolar/','_blank','noopener'));
   botao('Trocar de aluno',()=>{if(sala)sairSala();if(visita)sairVisita();salvar();quem();});
   botao('Apagar o meu perfil',()=>mostrar(`<p>Apagar todo o progresso de <b>${esc(nome)}</b> neste aparelho?</p>`,[['Sim, apagar',()=>{if(sala)sairSala();if(visita)sairVisita();
     try{for(const k of [chaveTrilha(),chaveFila(perfil),CHAVE+(perfil?':'+perfil:''),CHAVE+(perfil?':'+perfil:'')+'c'])localStorage.removeItem(k);}catch{}
@@ -2082,12 +2082,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 44)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 45)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 44)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 45)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
