@@ -157,3 +157,5 @@ body.livro #aviso,body.livro #visita,body.livro #acao{display:none!important}
 #caixa .detalhe{width:100%;font-size:13px;line-height:1.7;border:2px solid #5a3a1a;border-radius:10px;padding:6px;margin-bottom:6px;box-sizing:border-box}
 #menu #obra-guiada{width:64px;height:30px;font-size:11px;padding:0;background:#ffd36b}
 @media (max-height:520px){#menu #obra-guiada{width:52px;height:44px;font-size:10px}#acoes{grid-template-columns:56px 56px}#acoes button{width:56px;height:56px}}
+#mira{font-size:0!important;width:44px;height:44px;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000) drop-shadow(0 0 2px #000);
+background:radial-gradient(circle,#ff2a1a 0 4px,transparent 4.5px),linear-gradient(90deg,#fff 0 15px,transparent 15px 29px,#fff 29px) center/44px 6px no-repeat,linear-gradient(#fff 0 15px,transparent 15px 29px,#fff 29px) center/6px 44px no-repeat}
