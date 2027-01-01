@@ -421,7 +421,7 @@ function recusar(a){   // toque no lugar errado: nada muda, só explica
   tocar('erro',.4);
   const q=a.pend;
   aviso(q?`Aqui não é para cavar. Escolha ${INFO[q.id].n} e toque em Colocar.`
-    :dif===2?'Aí não. Toque em Espiar para ver onde vão os blocos e siga a seta.'
+    :dif===2?'Aí não. Vá até o quadrado amarelo e toque em Colocar.'
     :pendentes.some(x=>x.id===0)?'Aí não. Mexa só nos blocos marcados: cave os VERMELHOS e preencha os transparentes.':'Aí não. Coloque só nos blocos transparentes. A ponta vermelha da seta mostra o mais perto.',3200);
 }
 function colocar(tela){
@@ -532,11 +532,11 @@ function ajuda(){
 function passos(cav){
   const l=[],mat=materiaisEtapa()[0]?.[0],botao=celular?'toque em':'clique no botão';
   if(cav){
-    l.push('Siga a seta até o bloco <b>VERMELHO</b>.');
+    l.push('Siga a seta até o <b>quadrado amarelo</b>, no bloco <b>VERMELHO</b>.');
     l.push(celular?'Aponte a cruz <b>+</b> para ele e toque em <b>Cavar</b>.':'Aponte a cruz <b>+</b> para ele e clique com o <b>botão esquerdo</b> (ou em Cavar).');
   }else if(mat!==undefined){
     l.push(dif===0?`O bloco <b>${INFO[mat].n}</b> já está na sua mão.`:`Na barra de baixo, escolha <b>${INFO[mat].n}</b>.`);
-    l.push(dif===2?'Toque em <b>Espiar</b> para ver o lugar e siga a seta.':'Siga a seta até o bloco <b>transparente</b>.');
+    l.push('Siga a seta até o <b>quadrado amarelo</b>: é o lugar do bloco, e aparece através das paredes.');
     l.push(celular?'Aponte a cruz <b>+</b> para ele e toque em <b>Colocar</b>.':'Aponte a cruz <b>+</b> para ele e clique com o <b>botão direito</b> (ou em Colocar).');
   }
   l.push('Bloco atrás de parede? Chegue perto e use o mesmo botão, sem quebrar.');
@@ -748,6 +748,16 @@ function rumo(){
 }
 const contorno=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03,1.03,1.03)),new THREE.LineBasicMaterial({color:'#111'}));cena.add(contorno);
 let antes=performance.now(),lento=0;
+// marca do próximo bloco: aparece mesmo através de paredes e telhados
+const alvoMarca=new THREE.Group();
+{const caixa3=new THREE.BoxGeometry(1.08,1.08,1.08),op={depthTest:false,depthWrite:false,transparent:true,fog:false};
+const miolo=new THREE.Mesh(caixa3,new THREE.MeshBasicMaterial({...op,color:'#ffd800',opacity:.4})),borda=new THREE.LineSegments(new THREE.EdgesGeometry(caixa3),new THREE.LineBasicMaterial({...op,color:'#fff200'}));
+miolo.renderOrder=borda.renderOrder=999;alvoMarca.add(miolo,borda);alvoMarca.visible=false;cena.add(alvoMarca);}
+function marcarAlvo(t){
+  const q=guiado()&&!previa&&!alto?maisPerto():null;
+  alvoMarca.visible=!!q;
+  if(q){alvoMarca.position.set(q.x+.5,q.y+.5,q.z+.5);alvoMarca.scale.setScalar(1+.08*Math.sin(t/180));}
+}
 function laco(t){
   const dt=Math.min(.05,(t-antes)/1000);antes=t;
   if(jogando){
@@ -762,6 +772,7 @@ function laco(t){
       cena.fog.near=alto.h*2;cena.fog.far=alto.h*5;
     }else{cam.position.set(p.x,p.y+1.55,p.z);cam.rotation.set(p.incl,p.giro,0,'YXZ');cena.fog.near=ALCANCE*.7;cena.fog.far=ALCANCE;}
     cam.updateMatrixWorld();
+    marcarAlvo(t);
     atualizarPedacos(alto?8:2);
     if((lento+=dt)>.35){lento=0;rumo();if(plano&&dif===2&&!previa&&!alto)pedirFantasmas=true;}
     if(pedirFantasmas){pedirFantasmas=false;desenharFantasmas();botoes();}
