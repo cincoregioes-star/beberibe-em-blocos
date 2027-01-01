@@ -228,20 +228,25 @@ function atualizarPedacos(max){
 const limparPedacos=()=>[...pedacos.keys()].forEach(apagar);
 
 /* ---------- sons ---------- */
-let audio,geral,buffers={},lacos={},mudo=false;
+let audio,geral,gMus,gFx,buffers={},lacos={},mudo=false;
+const vol={musica:.5,efeitos:.8};
+try{Object.assign(vol,JSON.parse(localStorage.getItem('bbObraVol')||'{}'));}catch{}
+// no meio da barra (50% e 80%) o som fica como antes; para a direita aumenta
+function aplicarVol(){if(gMus){gMus.gain.value=vol.musica/.5;gFx.gain.value=vol.efeitos/.8;}try{localStorage.setItem('bbObraVol',JSON.stringify(vol));}catch{}}
 try{mudo=localStorage.getItem('bbObraMudo')==='1';}catch{}
 function ligarSom(){
   if(audio){audio.resume();return;}
   try{audio=new(window.AudioContext||window.webkitAudioContext)();}catch{return;}
   geral=audio.createGain();geral.gain.value=mudo?0:1;geral.connect(audio.destination);
-  musicaDeFundo(audio,geral,.28,()=>{if(buffers.musica)lacos.musica=laçar('musica',.28);});
+  gMus=audio.createGain();gFx=audio.createGain();gMus.connect(geral);gFx.connect(geral);aplicarVol();
+  musicaDeFundo(audio,gMus,.28,()=>{if(buffers.musica)lacos.musica=laçar('musica',.28,gMus);});
   for(const [k,url] of Object.entries(window.SONS||{})){
     const bin=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
     audio.decodeAudioData(bin.buffer).then(b=>{buffers[k]=b;}).catch(()=>{});
   }
 }
-function tocar(k,vol=.7){if(mudo||!buffers[k])return;const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];g.gain.value=vol;f.connect(g).connect(geral);f.start();}
-function laçar(k,vol){const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];f.loop=true;g.gain.value=vol;f.connect(g).connect(geral);f.start();return g;}
+function tocar(k,vol=.7){if(mudo||!buffers[k])return;const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];g.gain.value=vol;f.connect(g).connect(gFx);f.start();}
+function laçar(k,vol,destino=gFx){const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];f.loop=true;g.gain.value=vol;f.connect(g).connect(destino);f.start();return g;}
 const PEDRAS=new Set([16,17,31,32,33,34,35,36,37,38,39,49,58,59,60,61,62,66,141,146,147,148,149,154,160,182]);
 function somDoBloco(id,cavando){
   if(id===7)return tocar('agua');
@@ -486,6 +491,17 @@ function niveis(k){
   for(let d=0;d<3;d++)if(ler_(`bbObra:${k}:${d}`,null))botao(`Recomeçar o ${NIVEL[d]}`,()=>mostrar('<p>Apagar esta obra e começar de novo?</p>',[['Sim, apagar',()=>{if(proj===k&&dif===d)jogando=false;localStorage.removeItem(`bbObra:${k}:${d}`);abrir(k,d);}],['Não',()=>niveis(k)]]));
   botao('Voltar',menu);
 }
+function volume(){
+  mostrar('<h2>Volume</h2>',[]);
+  for(const [rot,k] of [['Música','musica'],['Efeitos e água','efeitos']]){
+    const d=document.createElement('label');d.style.cssText='display:block;margin:10px 0;font-weight:700';
+    d.innerHTML=`${rot}: <b>${Math.round(vol[k]*100)}%</b><input type="range" min="0" max="1" step="0.05" value="${vol[k]}" style="display:block;width:100%">`;
+    d.lastElementChild.oninput=e=>{vol[k]=+e.target.value;d.querySelector('b').textContent=Math.round(vol[k]*100)+'%';ligarSom();aplicarVol();};$('caixa').appendChild(d);
+  }
+  botao(mudo?'🔇 Ligar o som':'🔊 Desligar o som',()=>{alternarSom();volume();});
+  botao('Voltar ao jogo',fechar);
+}
+function alternarSom(){mudo=!mudo;try{localStorage.setItem('bbObraMudo',mudo?'1':'0');}catch{}ligarSom();if(geral)geral.gain.value=mudo?0:1;$('som').textContent=mudo?'🔇':'🔊';}
 function ajuda(){
   mostrar('<h2>Como jogar</h2><p><b>Celular:</b> alavanca para andar · arraste para olhar · toque para colocar · segure para cavar.<br><b>Computador:</b> clique para prender o mouse · W A S D andar · botão esquerdo cava · direito coloca · Espaço pula · F voar · Shift desce · 1 a 9 escolhe o bloco · T ver de cima · Esc solta o mouse.</p><p><b>Planta:</b> visão de cima do terreno. <b>Modelo:</b> mostra a obra pronta em transparente antes de começar. A seta no alto indica o bloco que falta mais perto.</p>',[['Voltar',menu]]);
 }
@@ -640,7 +656,7 @@ $('noite').onclick=()=>{noite=!noite;$('noite').classList.toggle('sel',noite);
   hemi.intensity=noite?.55:2.3;sol.intensity=noite?.15:1.25;cena.background.set(noite?'#0c1430':'#9fd6f7');cena.fog.color.set(noite?'#101a38':'#cde9f8');
   MAT.fantasma.opacity=noite?.6:.5;};
 $('blocos').onclick=inventario;
-$('som').onclick=()=>{mudo=!mudo;try{localStorage.setItem('bbObraMudo',mudo?'1':'0');}catch{}ligarSom();if(geral)geral.gain.value=mudo?0:1;$('som').textContent=mudo?'🔇':'🔊';};
+$('som').onclick=()=>{ligarSom();if(jogando)volume();else alternarSom();};
 $('som').textContent=mudo?'🔇':'🔊';
 $('etapa').onclick=()=>$('etapa').classList.toggle('curto');
 addEventListener('pagehide',()=>salvar(true));
