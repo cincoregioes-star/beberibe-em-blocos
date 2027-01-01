@@ -403,6 +403,20 @@ function aplicar(lista){
   if(!pendentes.length)setTimeout(avancar,350);
 }
 const guiado=()=>!!plano&&!terminou;
+// o bloco que falta mais perto (o mesmo que a seta mostra)
+function maisPerto(){let m=null,d=1e9;for(const q of pendentes){const k=Math.hypot(q.x+.5-p.x,q.z+.5-p.z)+Math.abs(q.y-p.y)*.5;if(k<d){d=k;m=q;}}return m;}
+// atrás de parede ou telhado não dá para mirar: de perto, o toque vale para esse bloco, sem quebrar nada
+function escondido(){
+  const q=maisPerto();if(!q||previa)return null;
+  const o=cam.position,dx=q.x+.5-o.x,dy=q.y+.5-o.y,dz=q.z+.5-o.z,d=Math.hypot(dx,dy,dz);
+  if(d>8)return null;
+  for(let t=.1;t<d;t+=.1){
+    const x=Math.floor(o.x+dx*t/d),y=Math.floor(o.y+dy*t/d),z=Math.floor(o.z+dz*t/d);
+    if(x===q.x&&y===q.y&&z===q.z)break;
+    const v=ler(x,y,z);if(v&&v!==7)return q;
+  }
+  return null;
+}
 function recusar(a){   // toque no lugar errado: nada muda, só explica
   tocar('erro',.4);
   const q=a.pend;
@@ -412,7 +426,7 @@ function recusar(a){   // toque no lugar errado: nada muda, só explica
 }
 function colocar(tela){
   const a=mirar(tela);if(!a)return;
-  const q=a.pend;
+  const q=a.pend||(guiado()?escondido():null);
   if(!q&&guiado())return recusar(a);
   if(q){
     if(q.id===0)return cavar(tela);
@@ -430,7 +444,7 @@ function colocar(tela){
 function cavar(tela){
   const a=mirar(tela);if(!a)return;
   if(a.pend&&a.pend.id===0)return aplicar(vizinhos(a.pend,LOTE[dif],r=>r.id===0));
-  if(guiado())return recusar(a);
+  if(guiado()){const e=escondido();return e&&e.id===0?aplicar(vizinhos(e,LOTE[dif],r=>r.id===0)):recusar(a);}
   const [x,y,z]=a.c;if(!a.v||y<1)return;
   mudar(x,y,z,0);
   if(y<G-1&&[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>ler(x+dx,y+dy,z+dz)===7))mudar(x,y,z,7);
@@ -525,6 +539,7 @@ function passos(cav){
     l.push(dif===2?'Toque em <b>Espiar</b> para ver o lugar e siga a seta.':'Siga a seta até o bloco <b>transparente</b>.');
     l.push(celular?'Aponte a cruz <b>+</b> para ele e toque em <b>Colocar</b>.':'Aponte a cruz <b>+</b> para ele e clique com o <b>botão direito</b> (ou em Colocar).');
   }
+  l.push('Bloco atrás de parede? Chegue perto e use o mesmo botão, sem quebrar.');
   l.push('Lugar errado não quebra nada. Alto demais? Toque duas vezes em Espaço ou em Voar.');
   return l.map(t=>`<li>${t}</li>`).join('');
 }
@@ -726,10 +741,10 @@ function rumo(){
   for(const s of marcos)if(s.isSprite)s.visible=!terminou&&(!!alto||(et===0&&s.position.distanceTo(cam.position)>18));
   const el=$('rumo');
   if(!plano||terminou||!pendentes.length||alto){el.style.display='none';return;}
-  let m=null,d=1e9;for(const q of pendentes){const k=Math.hypot(q.x+.5-p.x,q.z+.5-p.z)+Math.abs(q.y-p.y)*.5;if(k<d){d=k;m=q;}}
+  const m=maisPerto(),d=Math.hypot(m.x+.5-p.x,m.z+.5-p.z)+Math.abs(m.y-p.y)*.5;
   const ang=Math.atan2(-(m.x+.5-p.x),-(m.z+.5-p.z))-p.giro;
   el.style.display='flex';el.firstElementChild.style.transform=`rotate(${-ang}rad)`;
-  el.lastElementChild.textContent=`${m.id?INFO[m.id].n:'Cavar'} · ${Math.round(d)} m${m.y-p.y>2?' (no alto: toque em Voar)':''}`;
+  el.lastElementChild.textContent=`${m.id?INFO[m.id].n:'Cavar'} · ${Math.round(d)} m${escondido()?` (atrás da parede: toque em ${m.id?'Colocar':'Cavar'})`:m.y-p.y>2?' (no alto: toque em Voar)':''}`;
 }
 const contorno=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.03,1.03,1.03)),new THREE.LineBasicMaterial({color:'#111'}));cena.add(contorno);
 let antes=performance.now(),lento=0;
