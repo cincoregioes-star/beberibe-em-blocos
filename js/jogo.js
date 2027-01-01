@@ -748,7 +748,7 @@ function ajustes(){
   botao('Voltar ao jogo',fechar);
 }
 function painelTeclas(){
-  mostrar('<h2>Teclas e controles</h2><p><b>Computador</b><br>W A S D: andar · setas: andar e virar · mouse: olhar<br>W duas vezes ou R: correr<br>Espaço: pular · Shift: agachar<br>Botão esquerdo: quebrar e atacar (segure)<br>Botão direito: colocar<br>1 a 9: escolher o bloco<br>E: mochila · F: ação · M: mapa<br>G: construir · T: ver de cima</p><p><b>Celular</b><br>Alavanca: andar (empurre além do topo para correr)<br>Arraste a tela: olhar<br>Toque: colocar ou atacar · segure: quebrar</p>',[['Voltar',ajustes]]);caixa.classList.add('longo');
+  mostrar('<h2>Teclas e controles</h2><p><b>Computador</b><br>W A S D: andar · setas: andar e virar · mouse: olhar<br>W duas vezes ou R: correr<br>Backspace: voar e pousar<br>Espaço: pular · Shift: agachar<br>Botão esquerdo: quebrar e atacar (segure)<br>Botão direito: colocar<br>1 a 9: escolher o bloco<br>E: mochila · F: ação · M: mapa<br>G: construir · T: ver de cima</p><p><b>Celular</b><br>Alavanca: andar (empurre além do topo para correr)<br>Arraste a tela: olhar<br>Toque: colocar ou atacar · segure: quebrar</p>',[['Voltar',ajustes]]);caixa.classList.add('longo');
 }
 function volume(){
   mostrar('<h2>Volume</h2>',[]);
@@ -1826,6 +1826,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if(e.code==='KeyT'){verDeCima();return;}
+  if(e.code==='Backspace'){e.preventDefault();if(!e.repeat)bvoo.click();return;}
   if(!e.repeat){
     if(e.code==='Space')toquePulo();
     if(e.code==='KeyW'){const t=performance.now();if(t-ultW<300)corrida2=true;ultW=t;}
@@ -1845,7 +1846,7 @@ function segurar(el,k){
 /* botões Voar e Som sempre à mão */
 const bvoo=document.getElementById('bvoo'),bsom=document.getElementById('bsom');
 bvoo.onclick=()=>{if(carro||barco){aviso('Saia do carro ou do barco para voar.');return;}
-  voando=!voando;p.vy=0;aviso(voando?'Voando: Pular sobe, Descer desce.':'Pousando.');botoesRapidos();};
+  voando=!voando;p.vy=0;aviso(voando?'Voando. Subir: Espaço ou Pular. Descer: Shift ou Descer. Pousar: Backspace ou Pousar.':'Pousando.');botoesRapidos();};
 bsom.onclick=()=>{alternarSom();botoesRapidos();};
 function botoesRapidos(){
   if(document.body.classList.contains('voando')!==voando){document.body.classList.toggle('voando',voando);bvoo.classList.toggle('sel',voando);bvoo.textContent=voando?'Pousar':'Voar';}
@@ -2092,12 +2093,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 47)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 48)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 47)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 48)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;
