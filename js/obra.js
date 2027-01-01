@@ -404,7 +404,9 @@ function aplicar(lista){
 }
 const guiado=()=>!!plano&&!terminou;
 // o bloco que falta mais perto (o mesmo que a seta mostra)
-function maisPerto(){let m=null,d=1e9;for(const q of pendentes){const k=Math.hypot(q.x+.5-p.x,q.z+.5-p.z)+Math.abs(q.y-p.y)*.5;if(k<d){d=k;m=q;}}return m;}
+function maisPerto(){let m=null,d=1e9;
+  const cavas=pendentes.filter(q=>!q.id),daMao=pendentes.filter(q=>q.id&&raizDe(q.id)===raizDe(sel));
+  for(const q of cavas.length?cavas:daMao.length?daMao:pendentes){const k=Math.hypot(q.x+.5-p.x,q.z+.5-p.z)+Math.abs(q.y-p.y)*.5;if(k<d){d=k;m=q;}}return m;}
 // atrás de parede ou telhado não dá para mirar: de perto, o toque vale para esse bloco, sem quebrar nada
 function escondido(){
   const q=maisPerto();if(!q||previa)return null;
@@ -421,8 +423,29 @@ function recusar(a){   // toque no lugar errado: nada muda, só explica
   tocar('erro',.4);
   const q=a.pend;
   aviso(q?`Aqui não é para cavar. Escolha ${INFO[q.id].n} e toque em Colocar.`
-    :dif===2?'Aí não. Vá até o quadrado amarelo e toque em Colocar.'
+    :dif===2?'Aí não. Toque em Ir à peça e depois em Colocar.'
     :pendentes.some(x=>x.id===0)?'Aí não. Mexa só nos blocos marcados: cave os VERMELHOS e preencha os transparentes.':'Aí não. Coloque só nos blocos transparentes. A ponta vermelha da seta mostra o mais perto.',3200);
+}
+function irAtePeca(){
+  if(!guiado()||previa){aviso('Nenhuma peça faltando agora.');return;}
+  if(alto)sairDeCima();
+  const q=maisPerto();if(!q)return;
+  if(q.id){sel=raizDe(q.id);barra();}
+  const antes=[p.x,p.y,p.z,p.giro,p.incl],cx=q.x+.5,cy=q.y+.5,cz=q.z+.5;
+  const olhar=(x,y,z)=>{p.x=x;p.y=y;p.z=z;p.giro=Math.atan2(-(cx-x),-(cz-z));p.incl=Math.atan2(cy-(y+1.55),Math.hypot(cx-x,cz-z));
+    cam.position.set(x,y+1.55,z);cam.rotation.set(p.incl,p.giro,0,'YXZ');cam.updateMatrixWorld();};
+  let reserva=null,achou=false;
+  busca:for(const dist of [3,4,2.2,5])for(const alt of [-1,0,1,-2,2])for(let a=0;a<8;a++){
+    const ang=antes[3]+a*Math.PI/4,x=cx+Math.sin(ang)*dist,z=cz+Math.cos(ang)*dist,y=Math.max(G,q.y+alt);
+    if(bate(x,y,z))continue;
+    olhar(x,y,z);
+    if(mirar()?.pend===q){achou=true;break busca;}
+    reserva??=[x,y,z];
+  }
+  if(!achou){if(reserva)olhar(...reserva);else{[p.x,p.y,p.z,p.giro,p.incl]=antes;return aviso('Voe um pouco mais alto e tente de novo.');}}
+  p.vy=0;if(!voando)voar();
+  aviso(q.id?`Pronto! Toque em Colocar: ${INFO[q.id].n}.`:'Pronto! Toque em Cavar.',3500);
+  salvar();
 }
 function colocar(tela){
   const a=mirar(tela);if(!a)return;
@@ -539,9 +562,7 @@ function passos(cav){
     l.push('Siga a seta até o <b>quadrado amarelo</b>: é o lugar do bloco, e aparece através das paredes.');
     l.push(celular?'Aponte a cruz <b>+</b> para ele e toque em <b>Colocar</b>.':'Aponte a cruz <b>+</b> para ele e clique com o <b>botão direito</b> (ou em Colocar).');
   }
-  l.push('Bloco atrás de parede? Chegue perto e use o mesmo botão, sem quebrar.');
-  l.push('Lugar errado não quebra nada. Alto demais? Toque duas vezes em Espaço ou em Voar.');
-  return l.map(t=>`<li>${t}</li>`).join('');
+    return l.map(t=>`<li>${t}</li>`).join('');
 }
 function painelEtapa(){
   const c=$('etapa');
@@ -550,7 +571,7 @@ function painelEtapa(){
   if(terminou){c.innerHTML=`<b>🏆 ${PROJETOS[proj].nome} concluída</b><small>Continue criando do seu jeito.</small>`;return;}
   const e=plano.etapas[et],falta=pendentes.length,feito=Math.max(0,Math.min(100,Math.round(100*(1-falta/totalEtapa))));
   const cav=pendentes.filter(q=>q.id===0).length;
-  c.innerHTML=`<b>Etapa ${et+1}/${plano.etapas.length}: ${e.titulo}</b><i><u style="width:${feito}%"></u></i><small class="dica">${e.dica}</small><ol class="passos">${passos(cav)}</ol><div class="mats">${cav?`<span class="cv">Cavar ${cav}</span>`:''}${materiaisEtapa().slice(0,6).map(([id,n])=>`<span><img src="${icone[id]}" alt="">${INFO[id].n} ${n}</span>`).join('')}</div>`;
+  c.innerHTML=`<b>Etapa ${et+1}/${plano.etapas.length}: ${e.titulo}</b><i><u style="width:${feito}%"></u></i><small class="dica">${e.dica}</small><ol class="passos">${passos(cav)}</ol><small><b>Faltam ${falta} peças nesta etapa.</b>${falta<=POUCAS?' Todas estão marcadas em laranja.':''} Perdido? Toque em <b>Ir à peça</b>${celular?'':' (tecla G)'}.</small><div class="mats">${cav?`<span class="cv">Cavar ${cav}</span>`:''}${materiaisEtapa().slice(0,6).map(([id,n])=>`<span><img src="${icone[id]}" alt="">${INFO[id].n} ${n}</span>`).join('')}</div>`;
 }
 function idsBarra(){
   if(plano&&!terminou){const m=materiaisEtapa().map(a=>a[0]);return m.length?m.slice(0,9):[sel];}
@@ -639,6 +660,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Space')toquePulo(e);
   if(e.code==='KeyF'||e.code==='Backspace')voar();
   if(e.code==='KeyT')alto?sairDeCima():verDeCima();
+  if(e.code==='KeyG')irAtePeca();
   if(/^Digit[1-9]$/.test(e.code)){const id=idsBarra()[+e.code[5]-1];if(id){sel=id;barra();}}
 });
 addEventListener('keyup',e=>{if(MAPA[e.code])tecla[MAPA[e.code]]=false;});
@@ -693,6 +715,7 @@ $('planta').onclick=()=>alto?sairDeCima():verDeCima();
 $('modelo').onclick=()=>verModelo(!previa);
 $('espiar').onclick=()=>{espiar=performance.now()+6000;pedirFantasmas=true;setTimeout(()=>pedirFantasmas=true,6100);aviso('Planta colorida por 6 segundos.');};
 $('voar').onclick=voar;
+$('ir').onclick=()=>{ligarSom();irAtePeca();};
 $('pular').addEventListener('pointerdown',toquePulo);
 if(!document.documentElement.requestFullscreen)$('cheia').remove();
 else $('cheia').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});
@@ -753,8 +776,15 @@ const alvoMarca=new THREE.Group();
 {const caixa3=new THREE.BoxGeometry(1.08,1.08,1.08),op={depthTest:false,depthWrite:false,transparent:true,fog:false};
 const miolo=new THREE.Mesh(caixa3,new THREE.MeshBasicMaterial({...op,color:'#ffd800',opacity:.4})),borda=new THREE.LineSegments(new THREE.EdgesGeometry(caixa3),new THREE.LineBasicMaterial({...op,color:'#fff200'}));
 miolo.renderOrder=borda.renderOrder=999;alvoMarca.add(miolo,borda);alvoMarca.visible=false;cena.add(alvoMarca);}
+const POUCAS=40;
+const restantes=new THREE.InstancedMesh(new THREE.BoxGeometry(.55,.55,.55),new THREE.MeshBasicMaterial({color:'#ffb300',depthTest:false,depthWrite:false,transparent:true,opacity:.75,fog:false}),POUCAS);
+restantes.renderOrder=998;restantes.frustumCulled=false;restantes.count=0;cena.add(restantes);
+const mat4=new THREE.Matrix4();
 function marcarAlvo(t){
-  const q=guiado()&&!previa&&!alto?maisPerto():null;
+  const n=guiado()&&!previa&&pendentes.length<=POUCAS?pendentes.length:0;
+  for(let i=0;i<n;i++){const o=pendentes[i];restantes.setMatrixAt(i,mat4.makeTranslation(o.x+.5,o.y+.5,o.z+.5));}
+  restantes.count=n;if(n)restantes.instanceMatrix.needsUpdate=true;
+  const q=guiado()&&!previa&&!alto?maisPerto():null;$('ir').style.display=guiado()?'':'none';
   alvoMarca.visible=!!q;
   if(q){alvoMarca.position.set(q.x+.5,q.y+.5,q.z+.5);alvoMarca.scale.setScalar(1+.08*Math.sin(t/180));}
 }
