@@ -723,7 +723,7 @@ function passo(dt){
   if(!bate(p.x,ny,p.z))p.y=ny;else{if(p.vy<-11)tocar('queda',.6);if(p.vy<0){p.chao=true;p.y=Math.floor(p.y*2+.02)/2;}p.vy=0;}
 }
 function rumo(){
-  for(const s of marcos)if(s.isSprite)s.visible=!terminou&&(!!alto||s.position.distanceTo(cam.position)>18);
+  for(const s of marcos)if(s.isSprite)s.visible=!terminou&&(!!alto||(et===0&&s.position.distanceTo(cam.position)>18));
   const el=$('rumo');
   if(!plano||terminou||!pendentes.length||alto){el.style.display='none';return;}
   let m=null,d=1e9;for(const q of pendentes){const k=Math.hypot(q.x+.5-p.x,q.z+.5-p.z)+Math.abs(q.y-p.y)*.5;if(k<d){d=k;m=q;}}
