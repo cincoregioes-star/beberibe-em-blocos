@@ -281,7 +281,7 @@ let gravarEm=0,jogando=false;
 function salvar(ja){
   if(!jogando)return;
   clearTimeout(gravarEm);
-  const f=()=>{try{localStorage.setItem(chave(),JSON.stringify({edicoes,et,p:[p.x,p.y,p.z,p.giro,p.incl],livreMat}));}catch{}};
+  const f=()=>{try{localStorage.setItem(chave(),JSON.stringify({edicoes,et,fim:terminou,p:[p.x,p.y,p.z,p.giro,p.incl],livreMat}));}catch{}};
   ja?f():gravarEm=setTimeout(f,600);
 }
 const p={x:128,y:G,z:160,vy:0,giro:0,incl:-.15,chao:false};
@@ -402,9 +402,18 @@ function aplicar(lista){
   salvar();barra();painelEtapa();
   if(!pendentes.length)setTimeout(avancar,350);
 }
+const guiado=()=>!!plano&&!terminou;
+function recusar(a){   // toque no lugar errado: nada muda, só explica
+  tocar('erro',.4);
+  const q=a.pend;
+  aviso(q?`Aqui não é para cavar. Escolha ${INFO[q.id].n} e toque em Colocar.`
+    :dif===2?'Aí não. Toque em Espiar para ver onde vão os blocos e siga a seta.'
+    :pendentes.some(x=>x.id===0)?'Aí não. Mexa só nos blocos marcados: cave os VERMELHOS e preencha os transparentes.':'Aí não. Coloque só nos blocos transparentes. A ponta vermelha da seta mostra o mais perto.',3200);
+}
 function colocar(tela){
   const a=mirar(tela);if(!a)return;
   const q=a.pend;
+  if(!q&&guiado())return recusar(a);
   if(q){
     if(q.id===0)return cavar(tela);
     if(dif>0&&raizDe(q.id)!==raizDe(sel)){tocar('erro',.4);return aviso(`Aqui vai: ${INFO[q.id].n}. Escolha na barra de baixo.`);}
@@ -421,6 +430,7 @@ function colocar(tela){
 function cavar(tela){
   const a=mirar(tela);if(!a)return;
   if(a.pend&&a.pend.id===0)return aplicar(vizinhos(a.pend,LOTE[dif],r=>r.id===0));
+  if(guiado())return recusar(a);
   const [x,y,z]=a.c;if(!a.v||y<1)return;
   mudar(x,y,z,0);
   if(y<G-1&&[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>ler(x+dx,y+dy,z+dz)===7))mudar(x,y,z,7);
@@ -503,7 +513,20 @@ function volume(){
 }
 function alternarSom(){mudo=!mudo;try{localStorage.setItem('bbObraMudo',mudo?'1':'0');}catch{}ligarSom();if(geral)geral.gain.value=mudo?0:1;$('som').textContent=mudo?'🔇':'🔊';}
 function ajuda(){
-  mostrar('<h2>Como jogar</h2><p><b>Celular:</b> alavanca para andar · arraste para olhar · toque para colocar · segure para cavar.<br><b>Computador:</b> clique para prender o mouse · W A S D andar · botão esquerdo cava · direito coloca · Espaço pula · F voar · Shift desce · 1 a 9 escolhe o bloco · T ver de cima · Esc solta o mouse.</p><p><b>Planta:</b> visão de cima do terreno. <b>Modelo:</b> mostra a obra pronta em transparente antes de começar. A seta no alto indica o bloco que falta mais perto.</p>',[['Voltar',menu]]);
+  mostrar('<h2>Como jogar</h2><p><b>Celular:</b> alavanca para andar · arraste para olhar · toque para colocar · segure para cavar.<br><b>Computador:</b> clique para prender o mouse · W A S D andar · botão esquerdo cava · direito coloca · Espaço pula · F voar · Shift desce · 1 a 9 escolhe o bloco · T ver de cima · Esc solta o mouse.</p><p>Durante a obra guiada, só é possível cavar nos blocos vermelhos e colocar nos transparentes. Depois de concluída, e no modo livre, você constrói como quiser.</p><p><b>Planta:</b> visão de cima do terreno. <b>Modelo:</b> mostra a obra pronta em transparente antes de começar. A seta no alto indica o bloco que falta mais perto.</p>',[['Voltar',menu]]);
+}
+function passos(cav){
+  const l=[],mat=materiaisEtapa()[0]?.[0],botao=celular?'toque em':'clique no botão';
+  if(cav){
+    l.push('Siga a seta até o bloco <b>VERMELHO</b>.');
+    l.push(celular?'Aponte a cruz <b>+</b> para ele e toque em <b>Cavar</b>.':'Aponte a cruz <b>+</b> para ele e clique com o <b>botão esquerdo</b> (ou em Cavar).');
+  }else if(mat!==undefined){
+    l.push(dif===0?`O bloco <b>${INFO[mat].n}</b> já está na sua mão.`:`Na barra de baixo, escolha <b>${INFO[mat].n}</b>.`);
+    l.push(dif===2?'Toque em <b>Espiar</b> para ver o lugar e siga a seta.':'Siga a seta até o bloco <b>transparente</b>.');
+    l.push(celular?'Aponte a cruz <b>+</b> para ele e toque em <b>Colocar</b>.':'Aponte a cruz <b>+</b> para ele e clique com o <b>botão direito</b> (ou em Colocar).');
+  }
+  l.push('Lugar errado não quebra nada. Alto demais? Toque duas vezes em Espaço ou em Voar.');
+  return l.map(t=>`<li>${t}</li>`).join('');
 }
 function painelEtapa(){
   const c=$('etapa');
@@ -512,7 +535,7 @@ function painelEtapa(){
   if(terminou){c.innerHTML=`<b>🏆 ${PROJETOS[proj].nome} concluída</b><small>Continue criando do seu jeito.</small>`;return;}
   const e=plano.etapas[et],falta=pendentes.length,feito=Math.max(0,Math.min(100,Math.round(100*(1-falta/totalEtapa))));
   const cav=pendentes.filter(q=>q.id===0).length;
-  c.innerHTML=`<b>Etapa ${et+1}/${plano.etapas.length}: ${e.titulo}</b><i><u style="width:${feito}%"></u></i><small class="dica">${e.dica}</small><div class="mats">${cav?`<span class="cv">Cavar ${cav}</span>`:''}${materiaisEtapa().slice(0,6).map(([id,n])=>`<span><img src="${icone[id]}" alt="">${INFO[id].n} ${n}</span>`).join('')}</div>`;
+  c.innerHTML=`<b>Etapa ${et+1}/${plano.etapas.length}: ${e.titulo}</b><i><u style="width:${feito}%"></u></i><small class="dica">${e.dica}</small><ol class="passos">${passos(cav)}</ol><div class="mats">${cav?`<span class="cv">Cavar ${cav}</span>`:''}${materiaisEtapa().slice(0,6).map(([id,n])=>`<span><img src="${icone[id]}" alt="">${INFO[id].n} ${n}</span>`).join('')}</div>`;
 }
 function idsBarra(){
   if(plano&&!terminou){const m=materiaisEtapa().map(a=>a[0]);return m.length?m.slice(0,9):[sel];}
@@ -552,16 +575,18 @@ async function abrir(k,d=1){
     }
     plano.etapas[0].cel.unshift(...serv);
   }
-  edicoes=s?.edicoes||{};for(const [i,v] of Object.entries(edicoes))mundo[i]=v;
-  et=s?.et||0;livreMat=(s?.livreMat||[]).filter(i=>INFO[i]);terminou=false;previa=false;alto=null;voando=false;$('alto').style.display='none';
+  edicoes=s?.edicoes||{};et=s?.et||0;
+  if(plano&&!s?.fim&&et<plano.etapas.length-1){const alvo=montarAlvo();for(const i of Object.keys(edicoes))if(!alvo.has(+i))delete edicoes[i];}
+  for(const [i,v] of Object.entries(edicoes))mundo[i]=v;
+  livreMat=(s?.livreMat||[]).filter(i=>INFO[i]);terminou=false;previa=false;alto=null;voando=false;$('alto').style.display='none';
   const ini=s?.p||[128.5,G,plano?area.z0+N+5.5:150.5,0,-.22];
   [p.x,p.y,p.z,p.giro,p.incl]=ini;p.vy=0;
   limparPedacos();calcular();$('voar').classList.remove('sel');
-  if(plano){while(!pendentes.length&&et<plano.etapas.length-1){et++;calcular();}terminou=!pendentes.length;sel=escolherPrimeiro();}
+  if(plano){while(!pendentes.length&&et<plano.etapas.length-1){et++;calcular();}terminou=!!s?.fim||!pendentes.length;sel=escolherPrimeiro();}
   jogando=true;desenharArea();atualizarPedacos(celular?40:90);morar();barra();painelEtapa();
   document.body.classList.toggle('guiado',!!plano);botoes();
   if(plano&&!s){
-    mostrar(`<h2>${PROJETOS[k].nome} · ${NIVEL[d]}</h2><p>Primeiro prepare o terreno: a linha amarela marca a área de <b>${N}×${N}</b> blocos. Vermelho é para cavar; transparente é para colocar. São ${plano.etapas.length} etapas.</p>`,
+    mostrar(`<h2>${PROJETOS[k].nome} · ${NIVEL[d]}</h2><p>Primeiro prepare o terreno: a linha amarela marca a área de <b>${N}×${N}</b> blocos. São ${plano.etapas.length} etapas, uma de cada vez.</p><p style="text-align:left">1. A <b>seta</b> mostra o bloco que falta mais perto: siga a ponta vermelha.<br>2. Bloco <b>VERMELHO</b>: aponte a cruz <b>+</b> e use <b>Cavar</b>.<br>3. Bloco <b>transparente</b>: escolha o material na barra de baixo e use <b>Colocar</b>.<br>4. Tocar no lugar errado não quebra nada.</p>`,
       [['Começar a obra',fechar],['Ver a área de cima',()=>{fechar();verDeCima();}],['Ver o modelo pronto',()=>{fechar();verModelo(true);}]]);
   }else{fechar();if(plano&&!terminou)aviso('Obra retomada de onde você parou.');}
   pedirFantasmas=true;
@@ -698,6 +723,7 @@ function passo(dt){
   if(!bate(p.x,ny,p.z))p.y=ny;else{if(p.vy<-11)tocar('queda',.6);if(p.vy<0){p.chao=true;p.y=Math.floor(p.y*2+.02)/2;}p.vy=0;}
 }
 function rumo(){
+  for(const s of marcos)if(s.isSprite)s.visible=!terminou&&(!!alto||s.position.distanceTo(cam.position)>18);
   const el=$('rumo');
   if(!plano||terminou||!pendentes.length||alto){el.style.display='none';return;}
   let m=null,d=1e9;for(const q of pendentes){const k=Math.hypot(q.x+.5-p.x,q.z+.5-p.z)+Math.abs(q.y-p.y)*.5;if(k<d){d=k;m=q;}}

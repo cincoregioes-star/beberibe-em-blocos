@@ -16,6 +16,8 @@ button.sel{background:#e0701c;color:#fff}
 #topo{top:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;max-width:56vw}
 #etapa{display:none;top:8px;left:8px;width:min(40vw,330px);max-height:58vh;overflow:auto;background:#fff3d8ee;border:3px solid #e0701c;border-radius:12px;padding:8px 10px}
 #etapa small{display:block;font-size:12.5px;margin-top:3px}
+#etapa .passos{margin:6px 0 0;padding-left:18px;font-size:12px}
+#etapa.curto .passos{display:none}
 #etapa i{display:block;height:8px;background:#0002;border-radius:6px;margin:5px 0;overflow:hidden}
 #etapa u{display:block;height:100%;background:#2f9e44}
 #etapa .mats{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;font-size:11.5px}
@@ -49,7 +51,7 @@ body.dealto #mira,body.dealto #obra{display:none}
 .grade img{width:36px;height:36px}.grade small{font-size:11px;line-height:1.15}
 .cred{font-weight:700;margin-bottom:0!important}
 @media (max-width:700px){#etapa{top:86px;width:min(64vw,300px);max-height:30vh;font-size:12.5px}#topo{max-width:96vw}#topo button{padding:5px 7px;font-size:12px}#barra{bottom:146px;max-width:96vw}#aviso{bottom:205px}#alto{bottom:205px}}
-@media (max-height:430px){#etapa{width:min(34vw,280px);max-height:calc(100vh - 150px);font-size:12px}#etapa .dica{font-size:11px!important}#caixa{padding:10px}.cartoes{grid-template-columns:repeat(3,1fr)}#obra button{height:44px}}
+@media (max-height:430px){#etapa{width:min(34vw,280px);max-height:calc(100vh - 150px);font-size:12px}#etapa .dica{display:none}#etapa .passos{font-size:11px}#caixa{padding:10px}.cartoes{grid-template-columns:repeat(3,1fr)}#obra button{height:44px}}
 </style>
 </head>
 <body>
@@ -64,13 +66,13 @@ body.dealto #mira,body.dealto #obra{display:none}
 <div class="ui" id="alto"><button id="mais">Aproximar</button><button id="menos">Afastar</button><button id="voltar">Voltar</button></div>
 <div class="ui" id="painel" style="display:flex"><div id="caixa"><h2>Carregando…</h2></div></div>
 <script src="js/three.min.js"></script>
-<script src="js/arte.js?v=52"></script>
-<script src="js/texturas.js?v=52"></script>
-<script src="js/musicas.js?v=52"></script>
-<script src="js/sons.js?v=52"></script>
-<script src="js/obra-sons.js?v=52"></script>
-<script src="js/obra-blocos.js?v=52"></script>
-<script src="js/obra-planos.js?v=52"></script>
-<script src="js/obra.js?v=52"></script>
+<script src="js/arte.js?v=53"></script>
+<script src="js/texturas.js?v=53"></script>
+<script src="js/musicas.js?v=53"></script>
+<script src="js/sons.js?v=53"></script>
+<script src="js/obra-sons.js?v=53"></script>
+<script src="js/obra-blocos.js?v=53"></script>
+<script src="js/obra-planos.js?v=53"></script>
+<script src="js/obra.js?v=53"></script>
 </body>
 </html>

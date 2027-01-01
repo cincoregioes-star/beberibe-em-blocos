@@ -2095,7 +2095,7 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 52)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 53)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
