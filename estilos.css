@@ -70,7 +70,9 @@ img{-webkit-user-drag:none}
 #rumo{left:8px;top:8px;display:none;gap:6px;align-items:center;background:#f7e3bdee;border:2px solid #5a3a1a;border-radius:20px;padding:4px 10px;font-size:11.5px;font-weight:700;max-width:66vw;pointer-events:none}
 #rumo span:first-child{display:inline-block}
 #desce{display:none}
-body.criativo #desce{display:block;transform:rotate(180deg)}
+body.criativo #desce,body.voando #desce{display:block;transform:rotate(180deg)}
+#acoes #bvoo.sel{background:#e0701c;color:#fff}
+#acoes #bsom{font-size:24px}
 #caixa input[type=text],#caixa input:not([type]),#caixa textarea{width:100%;padding:9px;border:2px solid #5a3a1a;border-radius:10px;font:600 14px system-ui;background:#fff8ea;color:#2b1a0c;user-select:text;-webkit-user-select:text}
 #caixa label{display:block;width:100%;text-align:left;margin:6px 0;font-weight:700}
 #caixa input[type=range]{width:100%}
@@ -153,3 +155,5 @@ body.livro #aviso,body.livro #visita,body.livro #acao{display:none!important}
 #caixa .grade button.sel{box-shadow:0 0 0 3px #e0701c}
 #caixa .grade button.falta{opacity:.5}
 #caixa .detalhe{width:100%;font-size:13px;line-height:1.7;border:2px solid #5a3a1a;border-radius:10px;padding:6px;margin-bottom:6px;box-sizing:border-box}
+#menu #obra-guiada{width:64px;height:30px;font-size:11px;padding:0;background:#ffd36b}
+@media (max-height:520px){#menu #obra-guiada{width:52px;height:44px;font-size:10px}#acoes{grid-template-columns:56px 56px}#acoes button{width:56px;height:56px}}

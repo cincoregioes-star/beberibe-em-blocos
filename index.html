@@ -12,7 +12,7 @@
 <script src="baixar-app.js"></script>
 <title>Beberibe em Blocos</title>
 <meta name="claude:search" content="Jogo escolar 3D de blocos, no estilo de construção em mundo aberto. O aluno explora falésias, coleta areias coloridas, constrói e responde a uma pergunta sobre erosão.">
-<link rel="stylesheet" href="estilos.css?v=46">
+<link rel="stylesheet" href="estilos.css?v=47">
 </head>
 <body>
 <div class="ui" id="mira">+</div>
@@ -37,6 +37,8 @@
 <div class="ui" id="acoes">
   <button id="bp" data-img="45">Pular</button>
   <button id="desce" data-img="45">Descer</button>
+  <button id="bvoo">Voar</button>
+  <button id="bsom" aria-label="Ligar ou desligar o som">🔊</button>
 </div>
 <div class="ui" id="barra"></div>
 <div class="ui" id="painel"><div id="caixa"><p style="color:#fff">Carregando…</p></div></div>
@@ -51,12 +53,13 @@ function falhaAoAbrir(){
 }
 </script>
 <script src="js/three.min.js" onerror="falhaAoAbrir()"></script>
-<script src="js/arte.js?v=46" onerror="falhaAoAbrir()"></script>
-<script src="js/texturas.js?v=46" onerror="falhaAoAbrir()"></script>
-<script src="js/sons.js?v=46" onerror="falhaAoAbrir()"></script>
-<script src="js/nuvem.js?v=46" onerror="falhaAoAbrir()"></script>
+<script src="js/arte.js?v=47" onerror="falhaAoAbrir()"></script>
+<script src="js/texturas.js?v=47" onerror="falhaAoAbrir()"></script>
+<script src="js/musicas.js?v=47"></script>
+<script src="js/sons.js?v=47" onerror="falhaAoAbrir()"></script>
+<script src="js/nuvem.js?v=47" onerror="falhaAoAbrir()"></script>
 <!-- ano escolar: para trocar, mude só o arquivo da linha abaixo -->
-<script src="conteudo/ano6.js?v=46" onerror="falhaAoAbrir()"></script>
-<script>if(!falhou)document.write('<script src="js/jogo.js?v=46" onerror="falhaAoAbrir()"><\/script>');</script>
+<script src="conteudo/ano6.js?v=47" onerror="falhaAoAbrir()"></script>
+<script>if(!falhou)document.write('<script src="js/jogo.js?v=47" onerror="falhaAoAbrir()"><\/script>');</script>
 </body>
 </html>

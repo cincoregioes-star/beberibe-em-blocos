@@ -1762,10 +1762,10 @@ async function ligarSom(){
     const bin=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
     audio.decodeAudioData(bin.buffer).then(b=>{
       buffers[k]=b;
-      if(k==='musica')tocar(k,.6,true);
       if(k==='mar')tocar(k,.36,true);
     }).catch(()=>{});
   }
+  musicaDeFundo(audio,gMus,.6,()=>tocar('musica',.6,true));
 }
 function tocar(k,vol=.8,repetir=false){
   if(!buffers[k]||(mudo&&!repetir))return;
@@ -1841,6 +1841,15 @@ addEventListener('blur',()=>Object.keys(tecla).forEach(k=>tecla[k]=false));
 function segurar(el,k){
   el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);tecla[k]=true});
   for(const ev of ['pointerup','pointercancel','lostpointercapture']) el.addEventListener(ev,()=>tecla[k]=false);
+}
+/* botões Voar e Som sempre à mão */
+const bvoo=document.getElementById('bvoo'),bsom=document.getElementById('bsom');
+bvoo.onclick=()=>{if(carro||barco){aviso('Saia do carro ou do barco para voar.');return;}
+  voando=!voando;p.vy=0;aviso(voando?'Voando: Pular sobe, Descer desce.':'Pousando.');botoesRapidos();};
+bsom.onclick=()=>{alternarSom();botoesRapidos();};
+function botoesRapidos(){
+  if(document.body.classList.contains('voando')!==voando){document.body.classList.toggle('voando',voando);bvoo.classList.toggle('sel',voando);bvoo.textContent=voando?'Pousar':'Voar';}
+  const i=mudo?'🔇':'🔊';if(bsom.textContent!==i)bsom.textContent=i;
 }
 /* alavanca analógica */
 const eixo={x:0,y:0};
@@ -2010,7 +2019,8 @@ function passo(dt){
   const zona=v=>Math.abs(v)<.22?0:v;
   const lateral=cfg.alavanca!=='girar'&&!carro&&!barco;
   const frente=(tecla.f?1:0)-(tecla.b?1:0)-zona(eixo.y),lado=carro||barco?0:(tecla.er?1:0)-(tecla.el?1:0)+(lateral?zona(eixo.x):0);
-  const voa=criativo&&voando,agacha=tecla.c&&!voa&&!carro&&!barco;
+  botoesRapidos();
+  const voa=voando&&!carro&&!barco,agacha=tecla.c&&!voa&&!carro&&!barco;
   const correndo=frente>0&&!agacha&&(tecla.x||corrida2||empurrou)&&!carro&&!barco&&(criativo||X.en>=2);
   p.giro-=((tecla.r?1:0)-(tecla.l?1:0)+(lateral?0:zona(eixo.x)))*1.8*cfg.giro*dt;
   const n=Math.max(1,Math.hypot(frente,lado)),v=(barco?7:carro?11:X.en<2&&!criativo?2.6:agacha?1.7:correndo?(voa?9:6.4):X.turbo>0?6.5:4.3)*dt/n;
@@ -2082,12 +2092,12 @@ function ajuda(voltar){mostrar('<h2>Como jogar</h2>'+TEXTO_AJUDA,[['Entendi',vol
 function usarPerfil(id,n){perfil=id;abrirSalvo();nome=n;X.en=10;reiniciar();atualizarPedacos(999);}
 let novato=false;
 function quem(){
-  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 46)</small></p>`,[]);
+  mostrar(figura(41)+`<h2>Quem vai jogar?</h2><p><small>(versão 47)</small></p>`,[]);
   for(const q of perfis)botao(q.n,()=>{usarPerfil(q.id,q.n);atualizarFoco(q);inicio(q);});
   botao('Sou outro aluno',()=>inicio());caixa.classList.add('longo');
 }
 function inicio(q){
-  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 46)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
+  mostrar(figura(41)+`<p>${q?`Olá, <b>${esc(q.n)}</b>! `:''}Explore Beberibe, estude, construa e conquiste ${TOTAL} medalhas. <small>(versão 47)</small></p>${q?'':'<input id="nome" maxlength="30" placeholder="Seu nome"><input id="codnovo" maxlength="12" placeholder="Código da escola (se tiver)" autocapitalize="characters" autocomplete="off">'}`,[]);
   const lerNome=()=>q?q.n:(document.getElementById('nome')?.value.trim()||`Aluno ${perfis.length+1}`);
   const entrar=()=>{
     if(q)return q;

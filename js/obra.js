@@ -234,9 +234,10 @@ function ligarSom(){
   if(audio){audio.resume();return;}
   try{audio=new(window.AudioContext||window.webkitAudioContext)();}catch{return;}
   geral=audio.createGain();geral.gain.value=mudo?0:1;geral.connect(audio.destination);
+  musicaDeFundo(audio,geral,.28,()=>{if(buffers.musica)lacos.musica=laçar('musica',.28);});
   for(const [k,url] of Object.entries(window.SONS||{})){
     const bin=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
-    audio.decodeAudioData(bin.buffer).then(b=>{buffers[k]=b;if(k==='musica')lacos.musica=laçar(k,.28);}).catch(()=>{});
+    audio.decodeAudioData(bin.buffer).then(b=>{buffers[k]=b;}).catch(()=>{});
   }
 }
 function tocar(k,vol=.7){if(mudo||!buffers[k])return;const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];g.gain.value=vol;f.connect(g).connect(geral);f.start();}
@@ -632,6 +633,8 @@ $('planta').onclick=()=>alto?sairDeCima():verDeCima();
 $('modelo').onclick=()=>verModelo(!previa);
 $('espiar').onclick=()=>{espiar=performance.now()+6000;pedirFantasmas=true;setTimeout(()=>pedirFantasmas=true,6100);aviso('Planta colorida por 6 segundos.');};
 $('voar').onclick=voar;
+if(!document.documentElement.requestFullscreen)$('cheia').remove();
+else $('cheia').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});
 $('noite').onclick=()=>{noite=!noite;$('noite').classList.toggle('sel',noite);
   hemi.intensity=noite?.55:2.3;sol.intensity=noite?.15:1.25;cena.background.set(noite?'#0c1430':'#9fd6f7');cena.fog.color.set(noite?'#101a38':'#cde9f8');
   MAT.fantasma.opacity=noite?.6:.5;};
