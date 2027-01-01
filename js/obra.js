@@ -32,6 +32,7 @@ forma(166,'Caldeirão com água','c33',[[.1,.18,.1,.9,.3,.9],[.1,.3,.1,.22,.9,.9
 forma(167,'Vaso com planta','c17',[[.3,0,.3,.7,.35,.7]],{extra:[[.15,.35,.15,.85,.9,.85]],extraK:9,col:[]});
 forma(168,'Bolo','c44',[[.15,0,.15,.85,.4,.85],[.3,.4,.3,.4,.55,.4],[.6,.4,.6,.7,.55,.7]],{col:[[.15,0,.15,.85,.4,.85]]});
 for(const [id,n,k] of [[169,'Milho','milho'],[170,'Feijão','feijao'],[171,'Mandioca','mandioca']])INFO[id]={n,k,cruz:true};
+forma(183,'Suporte de poções','c58',[[.1,0,.1,.9,.1,.9],[.45,.1,.45,.55,.95,.55],[.2,.6,.47,.8,.68,.53]],{topo:'c38',extra:[[.14,.1,.42,.3,.5,.58],[.7,.1,.42,.86,.5,.58],[.42,.1,.7,.58,.5,.86]],extraK:'c105',col:[]});
 forma(172,'Alçapão','c42',[[0,0,0,1,.18,1]]);
 for(const [id,i] of Object.entries(INFO))i.solido=!(+id===7||i.cruz||(i.forma&&!i.col.length));
 const ehEscada=id=>(id>=142&&id<=149)||(id>=173&&id<=180);
@@ -227,18 +228,43 @@ function atualizarPedacos(max){
 const limparPedacos=()=>[...pedacos.keys()].forEach(apagar);
 
 /* ---------- sons ---------- */
-let audio,buffers={},mudo=false;
+let audio,geral,buffers={},lacos={},mudo=false;
 try{mudo=localStorage.getItem('bbObraMudo')==='1';}catch{}
 function ligarSom(){
   if(audio){audio.resume();return;}
   try{audio=new(window.AudioContext||window.webkitAudioContext)();}catch{return;}
+  geral=audio.createGain();geral.gain.value=mudo?0:1;geral.connect(audio.destination);
   for(const [k,url] of Object.entries(window.SONS||{})){
     const bin=Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0));
-    audio.decodeAudioData(bin.buffer).then(b=>{buffers[k]=b;}).catch(()=>{});
+    audio.decodeAudioData(bin.buffer).then(b=>{buffers[k]=b;if(k==='musica')lacos.musica=laçar(k,.28);}).catch(()=>{});
   }
 }
-function tocar(k,vol=.7){if(mudo||!buffers[k])return;const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];g.gain.value=vol;f.connect(g).connect(audio.destination);f.start();}
+function tocar(k,vol=.7){if(mudo||!buffers[k])return;const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];g.gain.value=vol;f.connect(g).connect(geral);f.start();}
+function laçar(k,vol){const f=audio.createBufferSource(),g=audio.createGain();f.buffer=buffers[k];f.loop=true;g.gain.value=vol;f.connect(g).connect(geral);f.start();return g;}
+const PEDRAS=new Set([16,17,31,32,33,34,35,36,37,38,39,49,58,59,60,61,62,66,141,146,147,148,149,154,160,182]);
+function somDoBloco(id,cavando){
+  if(id===7)return tocar('agua');
+  if(PEDRAS.has(id))return tocar('pedra',.6);
+  if(INFO[id]?.vidro)return tocar(cavando?'vidro':'colocar',.6);
+  tocar(cavando?'quebrar':'colocar');
+}
+let passoEm=0,molhado=false,ambEm=0,gotaEm=0,latiuEm=0;
+function ambiente(dt,andando){
+  if(!audio)return;
+  const agua=ler(Math.floor(p.x),Math.floor(p.y+.4),Math.floor(p.z))===7;
+  if(agua&&!molhado)tocar('agua');molhado=agua;
+  if(andando&&p.chao&&!voando&&!agua&&(passoEm-=dt)<=0){passoEm=.36;tocar('passo',.45);}
+  if((ambEm-=dt)<=0){   // o riacho fica mais alto perto da água
+    ambEm=.4;let perto=99;
+    for(let x=-12;x<=12;x+=2)for(let z=-12;z<=12;z+=2)for(const y of [-5,-3,-1,0,1]){if(ler(Math.floor(p.x)+x,Math.floor(p.y)+y,Math.floor(p.z)+z)===7)perto=Math.min(perto,Math.hypot(x,z));}
+    if(buffers.riacho){lacos.riacho??=laçar('riacho',0);lacos.riacho.gain.setTargetAtTime(Math.max(0,1-perto/14)*.6,audio.currentTime,.3);}
+    const cao=vivos.find(v=>v.k===105);
+    if(cao&&Math.hypot(cao.x-p.x,cao.z-p.z)<4&&performance.now()>latiuEm){latiuEm=performance.now()+9000;tocar('latido',.6);}
+  }
+  if((gotaEm-=dt)<=0){gotaEm=5;if(plano&&terminou&&Math.hypot(p.x-128,p.z-128)<12&&proj!=='castelo'&&proj!=='fazenda')tocar('gotas',.35);}
+}
 addEventListener('pointerdown',ligarSom,{once:true});
+document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.suspend():audio.resume();});
 
 /* ---------- projeto, etapas e progresso ---------- */
 let proj=null,dif=1,plano=null,area=null,et=0,edicoes={},pendentes=[],mapaPend=new Map(),sel=6,livreMat=[];
@@ -322,10 +348,10 @@ async function morar(){
   vivos.splice(0).forEach(v=>v.s&&cena.remove(v.s));
   if(!plano||!terminou)return;
   const vez=plano,gente=['artesa','pesc',101,103,105];
-  const lista=[...plano.marcos.bichos.map(([k,x,z,a])=>[k,x,z,a,1]),...plano.marcos.gente.map(([x,z],i)=>[gente[i%5],x,z,1.8,0])];
+  const lista=[...plano.marcos.bichos.map(([k,x,z,a])=>[k,x,z,a,1]),...plano.marcos.gente.map(([x,z],i)=>[gente[i%4],x,z,1.8,0]),[105,(plano.N>>1)+1,(plano.N>>1)+3,1.2,1]];
   for(const [k,x,z,a,anda] of lista){
     const s=await sprite(k,area.x0+x+.5,G,area.z0+z+.5,a);if(!s)continue;if(vez!==plano){cena.remove(s);return;}
-    vivos.push({s,x:s.position.x,z:s.position.z,anda,f:x+z});
+    vivos.push({k,s,x:s.position.x,z:s.position.z,anda,f:x+z});
   }
 }
 
@@ -366,7 +392,7 @@ function aplicar(lista){
   for(const q of lista){mudar(q.x,q.y,q.z,q.id);if(dentroDoCorpo(q.x,q.y,q.z))sobe=true;mapaPend.delete(q.i);}
   pendentes=pendentes.filter(q=>mapaPend.has(q.i));
   if(sobe)while(bate(p.x,p.y,p.z)&&p.y<H-2)p.y+=.5;
-  pedirFantasmas=true;tocar(lista[0].id===0?'quebrar':lista[0].id===7?'agua':'colocar');
+  pedirFantasmas=true;somDoBloco(lista[0].id||1,lista[0].id===0);
   salvar();barra();painelEtapa();
   if(!pendentes.length)setTimeout(avancar,350);
 }
@@ -384,7 +410,7 @@ function colocar(tela){
   const [x,y,z]=a.ant;if(!dentro(x,y,z)||y>=H-1)return;
   let v=sel;if(ehEscada(v))v=raizDe(v)+((Math.round(p.giro/(Math.PI/2))%4)+4)%4;
   mudar(x,y,z,v);if(dentroDoCorpo(x,y,z)){mudar(x,y,z,0);return;}
-  tocar('colocar');posEdicao();
+  somDoBloco(v);posEdicao();
 }
 function cavar(tela){
   const a=mirar(tela);if(!a)return;
@@ -392,19 +418,19 @@ function cavar(tela){
   const [x,y,z]=a.c;if(!a.v||y<1)return;
   mudar(x,y,z,0);
   if(y<G-1&&[[1,0,0],[-1,0,0],[0,0,1],[0,0,-1],[0,1,0]].some(([dx,dy,dz])=>ler(x+dx,y+dy,z+dz)===7))mudar(x,y,z,7);
-  tocar('quebrar');posEdicao();
+  somDoBloco(a.v,true);posEdicao();
 }
 function posEdicao(){if(plano){calcular();pedirFantasmas=true;painelEtapa();if(!pendentes.length&&!terminou)setTimeout(avancar,350);}salvar();}
 function avancar(){
   if(!plano||terminou)return;
   calcular();if(pendentes.length){pedirFantasmas=true;return painelEtapa();}
   if(et<plano.etapas.length-1){
-    const feita=plano.etapas[et].titulo;et++;calcular();salvar(true);tocar('acerto');
+    const feita=plano.etapas[et].titulo;et++;calcular();salvar(true);tocar('acerto');setTimeout(()=>tocar('etapa'),500);
     if(!pendentes.length)return avancar();
     sel=escolherPrimeiro();barra();painelEtapa();pedirFantasmas=true;festa(12);
     aviso(`✅ ${feita}! Próxima: ${plano.etapas[et].titulo}`,4500);
   }else{
-    terminou=true;salvar(true);tocar('medalha');festa(140);morar();barra();botoes();painelEtapa();desenharArea();pedirFantasmas=true;
+    terminou=true;salvar(true);tocar('medalha');setTimeout(()=>tocar('latido'),1800);festa(140);morar();barra();botoes();painelEtapa();desenharArea();pedirFantasmas=true;
     mostrar(`<h2>🎉 Obra concluída!</h2><p>Você construiu <b>${PROJETOS[proj].nome}</b> no nível <b>${NIVEL[dif]}</b>. Os moradores estão chegando.</p><p>Agora é a sua vez de imaginar: continue neste mesmo terreno e acrescente o que quiser, ou escolha outro projeto.</p>`,
       [['Continuar criando aqui',fechar],['Ver a obra de cima',()=>{fechar();verDeCima();}],['Outro projeto',menu],['Criar do zero (modo livre)',()=>abrir(null)]]);
   }
@@ -610,7 +636,7 @@ $('noite').onclick=()=>{noite=!noite;$('noite').classList.toggle('sel',noite);
   hemi.intensity=noite?.55:2.3;sol.intensity=noite?.15:1.25;cena.background.set(noite?'#0c1430':'#9fd6f7');cena.fog.color.set(noite?'#101a38':'#cde9f8');
   MAT.fantasma.opacity=noite?.6:.5;};
 $('blocos').onclick=inventario;
-$('som').onclick=()=>{mudo=!mudo;try{localStorage.setItem('bbObraMudo',mudo?'1':'0');}catch{}$('som').textContent=mudo?'🔇':'🔊';};
+$('som').onclick=()=>{mudo=!mudo;try{localStorage.setItem('bbObraMudo',mudo?'1':'0');}catch{}ligarSom();if(geral)geral.gain.value=mudo?0:1;$('som').textContent=mudo?'🔇':'🔊';};
 $('som').textContent=mudo?'🔇':'🔊';
 $('etapa').onclick=()=>$('etapa').classList.toggle('curto');
 addEventListener('pagehide',()=>salvar(true));
@@ -641,10 +667,11 @@ function passo(dt){
   };
   if(dx)anda(dx,0);if(dz)anda(0,dz);
   if(voando)p.vy=(tecla.j?7:0)-(tecla.c?7:0);
-  else{if(tecla.j&&(p.chao||naAgua))p.vy=naAgua?4:7.8;p.vy=Math.max(p.vy-(naAgua&&p.vy<=0?7:22)*dt,naAgua?-2:-20);}
+  else{if(tecla.j&&(p.chao||naAgua)){if(p.chao&&!naAgua)tocar('pulo',.5);p.vy=naAgua?4:7.8;}p.vy=Math.max(p.vy-(naAgua&&p.vy<=0?7:22)*dt,naAgua?-2:-20);}
+  ambiente(dt,!!(frente||lado));
   p.chao=false;
   const ny=Math.max(1,Math.min(H+6,p.y+p.vy*dt));
-  if(!bate(p.x,ny,p.z))p.y=ny;else{if(p.vy<0){p.chao=true;p.y=Math.floor(p.y*2+.02)/2;}p.vy=0;}
+  if(!bate(p.x,ny,p.z))p.y=ny;else{if(p.vy<-11)tocar('queda',.6);if(p.vy<0){p.chao=true;p.y=Math.floor(p.y*2+.02)/2;}p.vy=0;}
 }
 function rumo(){
   const el=$('rumo');

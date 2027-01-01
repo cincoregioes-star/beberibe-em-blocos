@@ -7,7 +7,7 @@ const T={AREIA:1,AREIA_V:2,CAMINHO:11,GRAMA:6,AGUA:7,TRONCO:8,FOLHA:9,MADEIRA:10
   LISA:36,TIJOLO_PEDRA:38,ESCURA:42,BRANCA:44,ADOBE:49,AMARELA:51,AZUL:52,ROSA:53,PEDREGULHO:31,VERMELHO:68,TECIDO_AZUL:69,TECIDO_BRANCO:67,VIDRO:103,ARADA:84,
   MEIO_MADEIRA:140,MEIO_PEDRA:141,ESC_MADEIRA:142,ESC_PEDRA:146,CERCA:150,PORTA:151,BAU:153,FORNO:154,
   MURO:160,PORTAO:161,LANTERNA:162,FOGUEIRA:163,COMPOSTEIRA:164,BANCADA:165,CALDEIRAO:166,VASO:167,BOLO:168,MILHO:169,FEIJAO:170,MANDIOCA:171,ALCAPAO:172,
-  ESC_ESCURA:173,ESC_TELHA:177,MEIO_ESCURO:181,MURO_PEDREGULHO:182};
+  SUPORTE:183,ESC_ESCURA:173,ESC_TELHA:177,MEIO_ESCURO:181,MURO_PEDREGULHO:182};
 // n = norte (-z), l = leste, s = sul, o = oeste: lado MAIS ALTO da escada
 const DIR={n:0,o:1,s:2,l:3};
 
@@ -156,7 +156,7 @@ function feira(b,x,z){
   b.etapa('Banca da feira','Monte o balcão com os produtos, a cerca em volta e o portãozinho.');
   b.anel(x,z,x+4,z+3,0,T.CERCA);
   for(const [a,c] of [[0,0],[4,0],[0,3],[4,3]])b.p(x+a,0,z+c,T.MURO);
-  b.caixa(x+1,0,z,x+3,0,z,T.MADEIRA);b.p(x+1,1,z,T.BOLO);b.p(x+2,0,z,T.CALDEIRAO);b.p(x+3,1,z,T.VASO);b.p(x+2,0,z+3,T.PORTAO);
+  b.caixa(x+1,0,z,x+3,0,z,T.MADEIRA);b.p(x+1,1,z,T.BOLO);b.p(x+2,0,z,T.CALDEIRAO);b.p(x+2,1,z,T.SUPORTE);b.p(x+3,1,z,T.VASO);b.p(x+2,0,z+3,T.PORTAO);
   b.etapa('Toldo listrado','Levante os esteios e cubra com tecido vermelho e branco alternado.');
   for(const [a,c] of [[0,0],[4,0],[0,3],[4,3]])b.caixa(x+a,1,z+c,x+a,2,z+c,T.CERCA);
   for(let a=-1;a<=5;a++)for(let c=-1;c<=4;c++)b.p(x+a,c===-1||c===4?2:3,z+c,(a+1)%2?T.TECIDO_BRANCO:T.VERMELHO);
