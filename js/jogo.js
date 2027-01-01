@@ -1826,7 +1826,7 @@ addEventListener('keydown',e=>{
     return;
   }
   if(e.code==='KeyT'){verDeCima();return;}
-  if(e.code==='Space'&&!e.repeat)toquePulo();
+  if(e.code==='Space'&&!e.repeat)toquePulo(e);
   if(e.code==='Backspace'){e.preventDefault();if(!e.repeat)bvoo.click();return;}
   if(!e.repeat){
     if(e.code==='Space')toquePulo();
@@ -1856,7 +1856,7 @@ function botoesRapidos(){
 /* alavanca analógica */
 const eixo={x:0,y:0};
 let empurrou=false,corrida2=false,voando=false,ultW=0,ultPulo=0;
-function toquePulo(){const t=performance.now();
+function toquePulo(e){const t=e?.timeStamp??performance.now();
   if(!carro&&!barco&&t-ultPulo<350){voando=!voando;p.vy=0;ultPulo=0;botoesRapidos();aviso(voando?'Voando. Espaço ou Pular sobe, Shift ou Descer desce. Dois toques para pousar.':'Pousando.');}
   else ultPulo=t;}
 const base=document.getElementById('dpad'),pino=document.getElementById('pino');
