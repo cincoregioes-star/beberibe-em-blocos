@@ -588,12 +588,15 @@ function botoes(){
 /* ---------- controles ---------- */
 const tecla={},eixo={x:0,y:0};
 const MAPA={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'el',KeyD:'er',ArrowLeft:'l',ArrowRight:'r',Space:'j',ShiftLeft:'c',ShiftRight:'c'};
+let ultPulo=0;
+function toquePulo(){const t=performance.now();if(t-ultPulo<350){ultPulo=0;voar();}else ultPulo=t;}
 function voar(){voando=!voando;p.vy=0;$('voar').classList.toggle('sel',voando);aviso(voando?'Voando. Subir: Espaço ou Pular. Descer: Shift ou Descer. Pousar: Backspace ou Voar.':'Pousando.');}
 addEventListener('keydown',e=>{
   if(aberto()){if(e.code==='Escape'&&jogando)fechar();return;}
   if(MAPA[e.code]){tecla[MAPA[e.code]]=true;e.preventDefault();}
   if(e.code==='Backspace')e.preventDefault();
   if(e.repeat)return;
+  if(e.code==='Space')toquePulo();
   if(e.code==='KeyF'||e.code==='Backspace')voar();
   if(e.code==='KeyT')alto?sairDeCima():verDeCima();
   if(/^Digit[1-9]$/.test(e.code)){const id=idsBarra()[+e.code[5]-1];if(id){sel=id;barra();}}
@@ -650,6 +653,7 @@ $('planta').onclick=()=>alto?sairDeCima():verDeCima();
 $('modelo').onclick=()=>verModelo(!previa);
 $('espiar').onclick=()=>{espiar=performance.now()+6000;pedirFantasmas=true;setTimeout(()=>pedirFantasmas=true,6100);aviso('Planta colorida por 6 segundos.');};
 $('voar').onclick=voar;
+$('pular').addEventListener('pointerdown',toquePulo);
 if(!document.documentElement.requestFullscreen)$('cheia').remove();
 else $('cheia').onclick=()=>(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{});
 $('noite').onclick=()=>{noite=!noite;$('noite').classList.toggle('sel',noite);
